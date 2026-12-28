@@ -46,6 +46,9 @@ data/cache/
 *.db
 docker-data/
 
+# ===== 개인 메모 =====
+docs/private/
+
 # ===== 로그와 임시 파일 =====
 *.log
 logs/

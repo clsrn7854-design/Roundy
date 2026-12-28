@@ -3,7 +3,7 @@
 > 오늘 뛰기 좋은 우리 동네 한 바퀴
 
 Roundy는 출발지와 원하는 거리만 정하면 **출발지로 돌아오는 러닝 코스**를 만들어 추천하는 반응형 웹 서비스입니다. 날씨와 대기질로 오늘 뛰기 좋은지도 함께 알려줍니다.
-MVP는 **서울 송파구**를 대상으로 하고, 이후 마포구로 넓힐 예정입니다.
+MVP는 **서울 송파구**를 대상으로 하고, 광주광역시 일부에서 추천 코스를 직접 뛰어 검증할 예정입니다.
 
 > 현재 상태: 기획을 마치고 개발을 준비하고 있습니다. 실행 방법과 화면은 개발하면서 채웁니다.
 
@@ -38,13 +38,13 @@ MVP가 답해야 할 질문은 세 가지입니다.
 | 프론트엔드 | React | 반응형 화면, 카카오맵 JavaScript SDK |
 | 백엔드 | FastAPI | API 서버, 외부 API 비동기 호출 |
 | 메인 DB | PostgreSQL + PostGIS | 회원, 코스, 공원, 화장실, LLM 로그(JSONB) |
-| 그래프 DB | Neo4j | 보행로 그래프, 순환 코스 탐색 |
+| 경로 탐색 | pgRouting (PostgreSQL 확장) | 보행로 그래프, 순환 코스 탐색 |
 | 캐시 | Redis | 날씨, 대기질, 기상특보 응답 캐시 |
 | AI | LangChain + Claude API | 자연어를 검색 조건으로 변환, 추천 이유 생성 |
 | 인프라 | Docker, AWS EC2, GitHub Actions | 개발 환경, 배포, CI/CD |
 
 일부 기술은 1주차 검증 결과에 따라 바뀔 수 있습니다.
-- Neo4j로 시제품을 만들다 막히면 PostGIS + pgRouting으로 전환합니다.
+- 순환 코스는 pgRouting으로 만들고, 1주차 시제품에서 생성 시간을 측정합니다.
 - LLM은 Claude Haiku 5.5로 시작하고, 6주차에 OpenAI GPT-6 Luna와 비교해 확정합니다.
 
 ## 아키텍처
@@ -53,9 +53,10 @@ MVP가 답해야 할 질문은 세 가지입니다.
 [React 웹] ──HTTPS·JSON──▶ [FastAPI 서버 · AWS EC2 (Docker)] ──▶ 외부 API
                                 │                                  (기상청, 에어코리아,
                                 │                                   카카오 로컬, Claude API)
-              ┌─────────────────┼─────────────────┐
-              ▼                 ▼                 ▼
-         PostgreSQL           Neo4j             Redis
+                       ┌────────┴────────┐
+                       ▼                 ▼
+                  PostgreSQL           Redis
+             (PostGIS, pgRouting)
 ```
 
 브라우저는 FastAPI만 호출하고, 외부 API 호출과 DB 접근은 모두 FastAPI가 맡습니다.
@@ -78,7 +79,7 @@ Roundy/
 # 1. 환경 변수: 예시 파일을 복사하고 API 키와 비밀번호를 채운다 (.env는 Git에 올리지 않음)
 cp .env.example .env
 
-# 2. 백엔드와 DB: FastAPI, PostgreSQL(PostGIS), Neo4j, Redis를 함께 띄운다
+# 2. 백엔드와 DB: FastAPI, PostgreSQL(PostGIS + pgRouting), Redis를 함께 띄운다
 docker compose up -d --build
 
 # 3. 프론트엔드
@@ -92,7 +93,6 @@ npm run dev
 | http://localhost:5173 | 웹 화면 |
 | http://localhost:8000/health | 백엔드와 DB 연결 상태 |
 | http://localhost:8000/docs | API 문서 (Swagger) |
-| http://localhost:7474 | Neo4j 브라우저 |
 | localhost:5433 | PostgreSQL (DB 도구로 접속할 때) |
 
 백엔드 테스트와 린트는 컨테이너 안에서 실행합니다.
