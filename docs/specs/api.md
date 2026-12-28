@@ -1,0 +1,367 @@
+# API 명세
+
+> 관련 요구사항: FR-A ~ FR-F의 P0 (docs/기획서.md). DB는 [db-schema.md](db-schema.md).
+> 2026-12-28 초안. 화면과 백엔드가 주고받는 모양을 정한다. 계산 방법과 테스트 목록은 기능을 만들기 전에 기능별 명세에 쓴다.
+
+## 공통 규칙
+
+- 주소는 `http://localhost:8000`(개발). 요청과 응답은 JSON이고 이름은 `snake_case`를 쓴다.
+- **시각**은 시간대를 붙인 ISO 8601로 보낸다. 예: `2026-12-28T14:00:00+09:00`
+- **좌표**: 점 하나는 `{"lat": 37.5096, "lng": 127.1028}`, 경로와 경계는 GeoJSON(`[경도, 위도]`)이다.
+- **단위**는 이름에 붙인다. `_m` 미터, `_km` 킬로미터, `_ms` 초속 미터, `_c` 섭씨, `_ratio` 0~1.
+- **인증**: "필요"인 API는 `Authorization: Bearer <토큰>`을 보낸다. 없거나 만료되면 401이다.
+- **값이 없으면** 항목을 빼지 않고 `null`로 보낸다.
+- **위치와 주소는 URL에 넣지 않는다.** 접속 기록에 집 주소가 남을 수 있어 검색도 POST 본문으로 보낸다. 컨디션 조회만 소수 둘째 자리(약 1km)로 줄인 좌표를 URL로 받는다.
+
+**오류 응답**
+
+```json
+{"detail": {"code": "OUT_OF_SERVICE_AREA", "message": "지금은 송파구에서 출발하는 코스만 찾을 수 있어요."}}
+```
+
+화면은 `code`로 상황을 구분하고 `message`를 그대로 보여준다. 422만 FastAPI 기본 형식(`detail`이 목록)을 쓴다.
+
+| 상태 | code | 언제 |
+|---|---|---|
+| 400 | `OUT_OF_SERVICE_AREA` | 출발지가 서비스 지역 밖 |
+| 401 | `LOGIN_FAILED` | 이메일이나 비밀번호가 틀림. 어느 쪽인지 알려주지 않음 |
+| 401 | `TOKEN_INVALID` | 토큰이 없거나 만료됨 |
+| 404 | `NOT_FOUND` | 없거나 내 것이 아님. 삭제된 코스 포함 |
+| 409 | `EMAIL_TAKEN` | 이미 가입한 이메일 |
+| 409 | `PLACE_LABEL_TAKEN`, `PLACE_LIMIT` | 같은 이름의 장소가 있음, 이미 5곳 |
+| 409 | `ALREADY_FAVORITE` | 이미 즐겨찾기한 코스 |
+| 422 | (FastAPI 기본) | 입력 형식이나 범위 오류 |
+| 429 | `TOO_MANY_REQUESTS` | 요청 횟수 초과. `Retry-After` 헤더를 함께 보냄 |
+| 503 | `EXTERNAL_UNAVAILABLE` | 장소·주소 검색 서비스를 쓸 수 없음 |
+
+**요청 횟수 제한 (초안, IP마다 1분)**: 코스 생성 10회, AI 10회, 로그인과 가입 10회, 장소·주소 검색 60회.
+
+## 목록
+
+| Method | Endpoint | 기능 | 인증 | 요구사항 |
+|---|---|---|---|---|
+| POST | /auth/signup | 회원가입 | 불필요 | FR-A1 |
+| POST | /auth/login | 로그인 | 불필요 | FR-A1 |
+| GET | /users/me | 내 정보와 선호 조건 | 필요 | FR-A3 |
+| PATCH | /users/me/preferences | 선호 조건 수정 | 필요 | FR-A3 |
+| GET | /users/me/places | 저장된 장소 목록 | 필요 | FR-C8 |
+| POST | /users/me/places | 장소 저장 | 필요 | FR-C8 |
+| PATCH | /users/me/places/{id} | 장소 이름이나 주소 수정 | 필요 | FR-C8 |
+| DELETE | /users/me/places/{id} | 장소 삭제 | 필요 | FR-C8 |
+| POST | /places/search | 출발지 검색 (카카오) | 불필요 | FR-C1 |
+| POST | /addresses/search | 저장할 주소 검색 (도로명주소) | 필요 | FR-C8 |
+| GET | /conditions | 날씨, 대기질, 러닝 지수 | 불필요 | FR-B1, B2, B3, B5, B6 |
+| POST | /ai/parse | 자연어를 조건으로 변환 | 불필요 | FR-D1, D2, D4 |
+| POST | /ai/explain | 추천 이유 생성 | 불필요 | FR-D3, D4 |
+| POST | /courses/generate | 코스 생성과 추천 | 불필요 | FR-C2, C3, C4, C5, C7, C10, C11 |
+| GET | /courses/{id} | 코스 상세 | 불필요 | FR-E1, E2, E4 |
+| GET | /favorites | 즐겨찾기 목록 | 필요 | FR-F2 |
+| POST | /favorites | 즐겨찾기 등록 | 필요 | FR-F1 |
+| DELETE | /favorites/{id} | 즐겨찾기 삭제 | 필요 | FR-F3 |
+
+## 회원
+
+### POST /auth/signup
+
+```json
+{"email": "runner@example.com", "password": "8자 이상 64자 이하", "nickname": "러너"}
+```
+
+이메일은 소문자로 바꿔 저장한다. 닉네임은 1~20자. 가입하면 바로 로그인된다. 응답 201:
+
+```json
+{"access_token": "...", "token_type": "bearer", "expires_in": 3600}
+```
+
+### POST /auth/login
+
+`email`, `password`를 보내고 가입과 같은 모양을 200으로 받는다. 로그아웃은 화면에서 토큰을 지운다.
+
+### GET /users/me
+
+```json
+{
+  "id": 1,
+  "email": "runner@example.com",
+  "nickname": "러너",
+  "preferences": {"distance_km": 5, "flat": true, "pace_sec_per_km": 390}
+}
+```
+
+### PATCH /users/me/preferences
+
+바꿀 항목만 보낸다. `distance_km`는 2~10 또는 `null`, `pace_sec_per_km`는 180~900. 응답은 바뀐 `preferences` 전체다.
+
+```json
+{"distance_km": 3}
+```
+
+## 장소
+
+### POST /places/search
+
+카카오에서 찾는다. 결과는 화면에 보여주고 출발지로 쓰는 데만 쓰고 저장하지 않는다.
+
+```json
+{"query": "석촌호수"}
+```
+
+`query`는 1~50자. 최대 10개를 보낸다. 없으면 `items`가 빈 목록이다.
+
+```json
+{"items": [{"name": "석촌호수", "address": "서울 송파구 잠실동", "location": {"lat": 37.5096, "lng": 127.1028}}]}
+```
+
+### POST /addresses/search
+
+도로명주소 API에서 찾는다. `code`는 화면이 해석하지 않고 저장할 때 그대로 돌려보낸다.
+
+```json
+{"query": "올림픽로 300"}
+```
+
+```json
+{
+  "items": [
+    {
+      "address": "서울특별시 송파구 올림픽로 300 (신천동)",
+      "code": {"adm_cd": "0000000000", "rn_mgt_sn": "000000000000", "udrt_yn": "0", "buld_mnnm": 300, "buld_slno": 0}
+    }
+  ]
+}
+```
+
+### POST /users/me/places
+
+```json
+{
+  "label": "회사",
+  "address": "서울특별시 송파구 올림픽로 300 (신천동)",
+  "code": {"adm_cd": "0000000000", "rn_mgt_sn": "000000000000", "udrt_yn": "0", "buld_mnnm": 300, "buld_slno": 0}
+}
+```
+
+- `label`은 1~20자. 좌표는 화면이 보내지 않고 **서버가 `code`로 조회**한다. 카카오 좌표가 저장되는 것을 막는다.
+- 서비스 지역 밖의 주소도 저장할 수 있다. 그 장소로 코스를 만들 때 400으로 알린다.
+
+응답 201. 수정(PATCH)은 `label`만, 또는 `address`와 `code`를 함께 보내고 200으로 같은 모양을 받는다.
+
+```json
+{"id": 3, "label": "회사", "address": "서울특별시 송파구 올림픽로 300 (신천동)", "location": {"lat": 37.5131, "lng": 127.1025}}
+```
+
+### GET /users/me/places, DELETE /users/me/places/{id}
+
+목록은 `{"items": [...]}`에 위 모양을 저장한 순서로 담는다. 삭제는 본문 없이 204다.
+
+## 러닝 컨디션
+
+### GET /conditions?lat=37.51&lng=127.10
+
+날씨는 격자로, 대기질은 가장 가까운 측정소로 찾는다. 더 자세한 좌표가 와도 서버가 소수 둘째 자리로 줄인다.
+
+```json
+{
+  "index": {"status": "scored", "score": 40.5, "grade": "caution", "reasons": []},
+  "weather": {
+    "temperature_c": 30,
+    "precipitation": "none",
+    "precipitation_mm": 0,
+    "precipitation_probability": 20,
+    "humidity": 55,
+    "wind_speed_ms": 2,
+    "observed_at": "2026-12-28T14:00:00+09:00",
+    "stale": false
+  },
+  "air": {
+    "station": "송파구",
+    "pm10": 60,
+    "pm10_grade": "normal",
+    "pm25": 50,
+    "pm25_grade": "bad",
+    "observed_at": "2026-12-28T14:00:00+09:00",
+    "stale": false
+  },
+  "alerts": [],
+  "missing": []
+}
+```
+
+| 항목 | 값 |
+|---|---|
+| `index.status` | `scored` 점수 있음, `indoor` 실내 운동 권장, `unavailable` 기온과 대기질이 모두 없음. 뒤의 둘은 `score`와 `grade`가 `null` |
+| `index.grade` | `good` 좋음(80점 이상), `normal` 보통(60 이상 80 미만), `caution` 주의(40 이상 60 미만), `poor` 나쁨(40 미만) |
+| `index.reasons` | `indoor`일 때 이유. `rain`, `snow`, `air_very_bad`, `heat_alert`, `cold_alert` |
+| `precipitation` | `none`, `rain`, `snow`, `rain_snow` |
+| `pm10_grade`, `pm25_grade` | `good`, `normal`, `bad`, `very_bad` |
+| `alerts` | 예: `{"type": "cold", "level": "주의보", "issued_at": "..."}`. 폭염과 한파만 담음 |
+| `stale` | 기준 시각이 3시간 넘게 지났으면 `true` |
+| `missing` | 가져오지 못한 것. `weather`, `forecast`, `air`, `alerts` |
+
+외부 API가 모두 실패해도 200을 보낸다. 가져오지 못한 묶음은 `null`이고 `missing`에 이름이 들어간다. 특보를 확인하지 못했으면 화면에 "특보를 확인하지 못했어요"를 표시한다.
+
+## 코스
+
+### POST /courses/generate
+
+```json
+{"start": {"lat": 37.5096, "lng": 127.1028}, "distance_km": 5, "flat": false, "toilet": true}
+```
+
+`distance_km`는 2~10. 시제품으로 3·5·10km만 측정했으므로 범위는 구현할 때 다시 확인한다. 최대 3개를 점수순으로 보낸다.
+
+```json
+{
+  "courses": [
+    {
+      "id": "7b0c1f0e-4d2a-4c55-9a53-0d1f3f1f6c11",
+      "place": "석촌호수",
+      "kind": "loop",
+      "laps": 2,
+      "distance_m": 4890,
+      "elevation_gain_m": 4,
+      "unverified_ratio": 0,
+      "toilet_count": 3,
+      "access_m": 0,
+      "score": 91.2,
+      "reason": "석촌호수를 두 바퀴 도는 4.9km 코스예요.",
+      "path": {"type": "LineString", "coordinates": [[127.1028, 37.5096], [127.1041, 37.5101]]}
+    }
+  ],
+  "suggestion": null
+}
+```
+
+- `access_m`은 출발지에서 코스 입구까지 거리이고 `distance_m`에 넣지 않는다.
+- `reason`은 AI 없이 만든 기본 문구다. 화면은 이것을 먼저 보여주고 `/ai/explain` 결과가 오면 바꾼다. 코스 생성이 AI를 기다리지 않는다.
+- 고도가 빠진 지점은 지금 데이터에 없다(52,309곳 확인). 생기면 "추정" 표시용 항목을 추가한다.
+- `unverified_ratio`가 0보다 크면 "보행로 확인 필요 13%"처럼 표시한다.
+- `toilet_count`는 좌표를 아는 화장실만 센다. 0이면 "확인된 화장실 없음"으로 표시한다.
+
+조건에 맞는 코스가 없어도 200이다. `suggestion`은 실제로 만들어 본 조건만 담고, 그것도 없으면 `null`이다.
+
+```json
+{
+  "courses": [],
+  "suggestion": {
+    "message": "4km 코스는 있어요.",
+    "conditions": {"distance_km": 4, "flat": false, "toilet": true}
+  }
+}
+```
+
+### GET /courses/{id}
+
+생성 응답에서 출발지마다 달라지는 `access_m`, `score`, `reason`을 빼고 지도에 그릴 정보를 더한다. 누구나 주소를 알면 볼 수 있다.
+
+```json
+{
+  "id": "7b0c1f0e-4d2a-4c55-9a53-0d1f3f1f6c11",
+  "place": "석촌호수",
+  "kind": "loop",
+  "laps": 2,
+  "distance_m": 4890,
+  "elevation_gain_m": 4,
+  "unverified_ratio": 0,
+  "toilet_count": 3,
+  "path": {"type": "LineString", "coordinates": [[127.1028, 37.5096], [127.1041, 37.5101]]},
+  "toilets": [{"location": {"lat": 37.5101, "lng": 127.1041}, "name": null, "open_hours": null}],
+  "public_toilets": {"count": 5, "always_open_count": 5, "base_date": "2024-12-31"},
+  "parks": [{"name": "송파나루공원", "boundary": {"type": "MultiPolygon", "coordinates": []}}],
+  "sources": [{"name": "OpenStreetMap", "license": "ODbL", "url": "https://www.openstreetmap.org/copyright"}]
+}
+```
+
+- `public_toilets`는 같은 장소의 공공데이터 화장실이다. 좌표가 없어 개수만 보여주고, 없으면 `null`이다.
+- **예상 시간은 화면에서 계산한다**: `distance_m / 1000 × 페이스`. 로그인하지 않았으면 390초/km를 쓴다.
+- 삭제된 코스(즐겨찾기 없이 7일)는 404다.
+
+## AI
+
+### POST /ai/parse
+
+```json
+{"text": "퇴근 후 5km 평지 화장실"}
+```
+
+`text`는 1~200자. 문장에 없는 조건은 `null`로 보내고, 화면은 이미 고른 값을 그대로 둔다.
+
+```json
+{"status": "ok", "conditions": {"distance_km": 5, "flat": true, "toilet": true}}
+```
+
+| status | 뜻 | 화면 |
+|---|---|---|
+| `ok` | 변환됨 | 조건 태그로 보여주고 고칠 수 있게 함 |
+| `not_understood` | 조건을 찾지 못함. `conditions`는 `null` | 예시 문장을 보여줌 |
+| `unavailable` | AI를 쓸 수 없음. `conditions`는 `null` | 조건 필터를 보여줌 |
+
+AI가 실패해도 200이다. 거리가 2~10을 벗어나면 값을 고치지 않고 `not_understood`로 보낸다. 장소와 시간대("석촌호수에서", "퇴근 후")는 MVP에서 쓰지 않는다.
+
+### POST /ai/explain
+
+```json
+{"course_ids": ["7b0c1f0e-4d2a-4c55-9a53-0d1f3f1f6c11"], "conditions": {"distance_km": 5, "flat": true, "toilet": true}}
+```
+
+코스는 1~3개. AI는 한 번만 호출한다. 근거 숫자는 화면이 보낸 값이 아니라 DB에서 읽는다.
+
+```json
+{"items": [{"course_id": "7b0c1f0e-4d2a-4c55-9a53-0d1f3f1f6c11", "reason": "오르막이 거의 없고 가까운 화장실이 3곳 있어요."}]}
+```
+
+숫자가 데이터와 맞지 않거나 AI가 실패한 코스는 `items`에서 뺀다. 화면은 기본 문구를 그대로 둔다.
+
+## 즐겨찾기
+
+### POST /favorites
+
+```json
+{"course_id": "7b0c1f0e-4d2a-4c55-9a53-0d1f3f1f6c11", "name": "아침 호수 두 바퀴"}
+```
+
+`name`은 1~30자. 응답 201:
+
+```json
+{
+  "id": 12,
+  "name": "아침 호수 두 바퀴",
+  "created_at": "2026-12-28T20:10:00+09:00",
+  "course": {
+    "id": "7b0c1f0e-4d2a-4c55-9a53-0d1f3f1f6c11",
+    "place": "석촌호수",
+    "kind": "loop",
+    "laps": 2,
+    "distance_m": 4890,
+    "elevation_gain_m": 4,
+    "start": {"lat": 37.5096, "lng": 127.1028}
+  }
+}
+```
+
+### GET /favorites, DELETE /favorites/{id}
+
+목록은 `{"items": [...]}`에 위 모양을 최근 저장한 순서로 담는다. 삭제는 204다. 러닝 지수는 코스마다 부르지 않고 화면 위에 `/conditions`를 한 번 불러 보여준다(FR-F2). 송파구 안에서는 날씨 차이가 작다고 본다.
+
+## 추적표
+
+P0 요구사항이 어느 API, 테이블, 테스트로 이어지는지 적는다. 테스트 파일은 기능을 만들 때 생긴다.
+
+| 요구사항 | API | DB | 테스트 (예정) |
+|---|---|---|---|
+| FR-A1 | /auth/signup, /auth/login | users | test_auth |
+| FR-A3 | /users/me, /users/me/preferences | users | test_users |
+| FR-B1, B2, B3, B5, B6 | /conditions | Redis | test_conditions, test_running_index |
+| FR-C1 | /places/search | 저장 안 함 | test_places |
+| FR-C2, C3, C4, C5, C7, C10, C11 | /courses/generate | road_nodes, road_edges, parks, toilets, courses, generation_logs | test_courses, test_course_score |
+| FR-C8 | /users/me/places, /addresses/search | saved_places | test_saved_places |
+| FR-D1, D2, D4 | /ai/parse | llm_logs | test_ai |
+| FR-D3 | /ai/explain | courses, toilets, llm_logs | test_ai |
+| FR-E1, E2, E4 | /courses/{id} | courses, parks, toilets | test_courses |
+| FR-F1, F2, F3 | /favorites | favorites, courses | test_favorites |
+| FR-G1, G2, G3, G4 | 없음 (적재 스크립트와 내부 모듈) | road_nodes, road_edges, parks, toilets | test_coordinates |
+
+## 열린 질문
+
+- "평지"로 볼 누적 상승 기준 (코스 생성을 만들기 전까지)
+- 토큰을 브라우저 어디에 둘지 (로그인을 만들기 전까지)
