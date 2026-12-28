@@ -25,6 +25,7 @@ docker compose exec backend pytest                                   # 전체 �
 docker compose exec backend pytest tests/test_health.py::test_health_all_ok   # 테스트 하나
 docker compose exec backend ruff check .
 docker compose exec backend ruff format .
+docker compose exec backend alembic upgrade head                     # DB 구조 변경 적용
 
 cd frontend
 npm run dev      # http://localhost:5173
@@ -44,7 +45,8 @@ npm run lint     # oxlint
   - 백엔드: `backend/app/core/config.py`의 pydantic-settings `Settings`가 읽는다. 컨테이너 안에서는 `docker-compose.yml`의 `environment`가 `DATABASE_URL`, `REDIS_URL`을 서비스 이름(`postgres`, `redis`) 기준으로 덮어쓴다. `.env`의 `localhost` 값은 호스트에서 직접 접속할 때용이다.
   - 프론트엔드: `vite.config.js`의 `envDir: '..'`로 루트 `.env`를 읽고, `VITE_`로 시작하는 변수만 브라우저에 노출된다(`VITE_KAKAO_JS_KEY`). 카카오 REST 키 같은 비밀 키는 `VITE_`를 붙이지 않고 백엔드에서만 쓴다.
 - **DB 연결**: `backend/app/db/connections.py`의 `Connections`가 PostgreSQL(SQLAlchemy async + asyncpg), Redis(redis.asyncio) 연결을 하나씩 만들고, `main.py`의 lifespan이 `app.state.connections`에 넣는다. 핸들러는 `request.app.state.connections`로 꺼내 쓴다.
-- **테스트 패턴**: `tests/test_health.py`처럼 `app.state.connections`를 같은 메서드를 가진 가짜 객체로 바꿔서 실제 DB 없이 테스트한다.
+- **DB 구조 변경**: 앱 테이블은 `backend/migrations/versions/`에 Alembic 변경 파일을 SQL로 추가한다(이미 적용한 파일은 고치지 않는다). 자동 생성(`--autogenerate`)은 쓰지 않는다. 길과 공원 테이블만 `data/road_graph.sql`이 따로 만든다. 설명은 `docs/specs/db-schema.md`.
+- **테스트 패턴**: `tests/test_health.py`처럼 `app.state.connections`를 같은 메서드를 가진 가짜 객체로 바꿔서 실제 DB 없이 테스트한다. DB 구조만 `tests/test_migrations.py`가 임시 DB를 만들어 확인하고 지운다.
 - **브라우저는 FastAPI만 호출**한다. 외부 API(기상청, 에어코리아, 카카오 로컬, 도로명주소, Claude) 호출과 DB 접근은 모두 백엔드가 맡는다. 카카오맵 JS SDK만 예외로 브라우저에서 불러온다(`frontend/src/lib/kakaoMap.js`).
 
 ## 데이터 저장 위치 (기획서 기준)

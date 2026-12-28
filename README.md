@@ -81,6 +81,8 @@ cp .env.example .env
 
 # 2. 백엔드와 DB: FastAPI, PostgreSQL(PostGIS + pgRouting), Redis를 함께 띄운다
 docker compose up -d --build
+# 회원, 코스 같은 앱 테이블을 만든다
+docker compose exec backend alembic upgrade head
 
 # 3. 원본 데이터: 길(OSM)과 고도(DEM)를 data/raw/에 내려받는다 (약 350MB)
 python data/download_raw.py
