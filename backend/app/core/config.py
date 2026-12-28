@@ -17,9 +17,6 @@ class Settings(BaseSettings):
     llm_model: str = "claude-haiku-5-5"
 
     database_url: str = "postgresql+asyncpg://roundy:roundy@localhost:5432/roundy"
-    neo4j_uri: str = "bolt://localhost:7687"
-    neo4j_user: str = "neo4j"
-    neo4j_password: str = ""
     redis_url: str = "redis://localhost:6379/0"
 
     jwt_secret_key: str = ""

@@ -40,9 +40,7 @@ async def _check(probe) -> str:
 @app.get("/health")
 async def health(request: Request) -> dict:
     conns: Connections = request.app.state.connections
-    postgres, neo4j, redis = await asyncio.gather(
-        _check(conns.check_postgres), _check(conns.check_neo4j), _check(conns.check_redis)
-    )
-    services = {"postgres": postgres, "neo4j": neo4j, "redis": redis}
+    postgres, redis = await asyncio.gather(_check(conns.check_postgres), _check(conns.check_redis))
+    services = {"postgres": postgres, "redis": redis}
     status = "ok" if all(v == "ok" for v in services.values()) else "degraded"
     return {"status": status, "services": services}

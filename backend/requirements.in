@@ -4,6 +4,5 @@ uvicorn[standard]
 pydantic-settings
 sqlalchemy[asyncio]
 asyncpg
-neo4j
 redis
 httpx

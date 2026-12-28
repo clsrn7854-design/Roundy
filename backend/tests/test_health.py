@@ -17,9 +17,6 @@ class FakeConnections:
     async def check_postgres(self) -> None:
         await self._probe("postgres")
 
-    async def check_neo4j(self) -> None:
-        await self._probe("neo4j")
-
     async def check_redis(self) -> None:
         await self._probe("redis")
 
@@ -38,15 +35,15 @@ def test_health_all_ok(client):
     assert res.status_code == 200
     assert res.json() == {
         "status": "ok",
-        "services": {"postgres": "ok", "neo4j": "ok", "redis": "ok"},
+        "services": {"postgres": "ok", "redis": "ok"},
     }
 
 
 def test_health_reports_failed_service(client):
-    client.app.state.connections = FakeConnections(failing={"neo4j"})
+    client.app.state.connections = FakeConnections(failing={"redis"})
 
     body = client.get("/health").json()
 
     assert body["status"] == "degraded"
-    assert body["services"]["neo4j"] == "error: ConnectionError"
+    assert body["services"]["redis"] == "error: ConnectionError"
     assert body["services"]["postgres"] == "ok"

@@ -12,13 +12,11 @@ httpcore==1.0.9
 httptools==0.9.0
 httpx==0.28.1
 idna==3.20
-neo4j==6.4.1
 opentelemetry-api==1.45.2
 pydantic==2.14.2
 pydantic-settings==2.16.2
 pydantic_core==2.50.2
 python-dotenv==1.2.4
-pytz==2026.6
 PyYAML==6.0.3
 redis==8.1.0
 SQLAlchemy==2.1.6
