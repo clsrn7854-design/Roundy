@@ -3,3 +3,6 @@
 pytest==9.2.0
 pytest-asyncio==1.4.1
 ruff==0.17.3
+# 데이터 전처리용(OSM 읽기, 고도 읽기). 배포 서버에는 설치하지 않는다.
+osmium==4.4.0
+rasterio==1.5.2

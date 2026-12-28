@@ -17,6 +17,8 @@ services:
       - "127.0.0.1:8000:8000"
     volumes:
       - ./backend:/app
+      # 데이터 수집·전처리 스크립트와 원본 파일 (개발용)
+      - ./data:/data
     depends_on:
       postgres:
         condition: service_healthy
