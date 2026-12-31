@@ -23,7 +23,8 @@
 
 | 상태 | code | 언제 |
 |---|---|---|
-| 400 | `OUT_OF_SERVICE_AREA` | 출발지가 서비스 지역 밖 |
+| 400 | `OUT_OF_SERVICE_AREA` | 출발지나 저장할 장소가 서비스 지역 밖 |
+| 400 | `ADDRESS_NOT_LOCATED` | 저장할 주소의 좌표가 없음 |
 | 401 | `LOGIN_FAILED` | 이메일이나 비밀번호가 틀림. 어느 쪽인지 알려주지 않음 |
 | 401 | `TOKEN_INVALID` | 토큰이 없거나 만료됨 |
 | 403 | `PASSWORD_MISMATCH` | 탈퇴할 때 비밀번호가 틀림 |
@@ -140,7 +141,7 @@
 
 ### POST /addresses/search
 
-도로명주소 API에서 찾는다. `code`는 화면이 해석하지 않고 저장할 때 그대로 돌려보낸다.
+도로명주소 API에서 서비스 지역 안의 주소를 최대 10개 찾는다. 더 있으면 `has_more`가 `true`다. `code`는 화면이 해석하지 않고 저장할 때 그대로 돌려보낸다. 거르기와 오류 처리는 [saved-places.md](saved-places.md)에 있다.
 
 ```json
 {"query": "올림픽로 300"}
@@ -153,7 +154,8 @@
       "address": "서울특별시 송파구 올림픽로 300 (신천동)",
       "code": {"adm_cd": "0000000000", "rn_mgt_sn": "000000000000", "udrt_yn": "0", "buld_mnnm": 300, "buld_slno": 0}
     }
-  ]
+  ],
+  "has_more": false
 }
 ```
 
@@ -168,7 +170,7 @@
 ```
 
 - `label`은 1~20자. 좌표는 화면이 보내지 않고 **서버가 `code`로 조회**한다. 카카오 좌표가 저장되는 것을 막는다.
-- 서비스 지역 밖의 주소도 저장할 수 있다. 그 장소로 코스를 만들 때 400으로 알린다.
+- 서비스 지역 안의 주소만 저장한다. 밖이면 400 `OUT_OF_SERVICE_AREA`, 좌표가 없는 주소면 400 `ADDRESS_NOT_LOCATED`다.
 
 응답 201. 수정(PATCH)은 `label`만, 또는 `address`와 `code`를 함께 보내고 200으로 같은 모양을 받는다.
 
