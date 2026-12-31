@@ -187,7 +187,7 @@
 
 ```json
 {
-  "index": {"status": "scored", "score": 40.5, "grade": "caution", "reasons": []},
+  "index": {"status": "scored", "score": 40.5, "grade": "caution", "reasons": [], "low_factors": ["temperature", "air"]},
   "weather": {
     "temperature_c": 30,
     "precipitation": "none",
@@ -217,13 +217,14 @@
 | `index.status` | `scored` 점수 있음, `indoor` 실내 운동 권장, `unavailable` 비나 눈이 오는지 모르거나 기온과 대기질이 모두 없음. 뒤의 둘은 `score`와 `grade`가 `null` |
 | `index.grade` | `good` 좋음(80점 이상), `normal` 보통(60 이상 80 미만), `caution` 주의(40 이상 60 미만), `poor` 나쁨(40 미만) |
 | `index.reasons` | `indoor`일 때 이유. `rain`, `snow`, `air_very_bad`, `heat_alert`, `cold_alert` |
+| `index.low_factors` | `scored`일 때 점수를 낮춘 항목(항목 점수가 60점보다 낮은 것). 많이 깎은 순서로 `temperature`, `air`, `rain`, `wind` |
 | `precipitation` | `none`, `rain`, `snow`, `rain_snow` |
 | `pm10_grade`, `pm25_grade` | `good`, `normal`, `bad`, `very_bad` |
 | `alerts` | 예: `{"type": "cold", "level": "주의보", "issued_at": "..."}`. 폭염과 한파만 담음 |
 | `stale` | 기준 시각이 3시간 넘게 지났으면 `true` |
 | `missing` | 가져오지 못한 것. `weather`, `forecast`, `air`, `alerts` |
 
-외부 API가 모두 실패해도 200을 보낸다. 가져오지 못한 묶음은 `null`이고 `missing`에 이름이 들어간다. 특보를 확인하지 못했으면 화면에 "특보를 확인하지 못했어요"를 표시한다.
+서비스 지역에서 먼 좌표(경계를 감싸는 네모에서 0.01도 넘게 밖)는 400 `OUT_OF_SERVICE_AREA`다. 외부 API가 모두 실패해도 200을 보낸다. 가져오지 못한 묶음은 `null`이고 `missing`에 이름이 들어간다. 특보를 확인하지 못했으면 화면에 "특보를 확인하지 못했어요"를 표시한다.
 
 ## 코스
 

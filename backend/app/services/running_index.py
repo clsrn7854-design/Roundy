@@ -11,9 +11,13 @@ AirGrade = Literal["good", "normal", "bad", "very_bad"]
 Grade = Literal["good", "normal", "caution", "poor"]
 Status = Literal["scored", "indoor", "unavailable"]
 
-WEIGHTS = {"temperature": 0.35, "air": 0.35, "rain": 0.2, "wind": 0.1}
+Factor = Literal["temperature", "air", "rain", "wind"]
+
+WEIGHTS: dict[Factor, float] = {"temperature": 0.35, "air": 0.35, "rain": 0.2, "wind": 0.1}
 AIR_SCORES = {"good": 100, "normal": 70, "bad": 30, "very_bad": 0}
 AIR_ORDER = ["good", "normal", "bad", "very_bad"]
+# 항목 점수가 이보다 낮으면 점수를 낮춘 이유로 알린다.
+LOW_SCORE = 60
 
 
 @dataclass(frozen=True)
@@ -34,6 +38,7 @@ class IndexResult:
     score: float | None = None
     grade: Grade | None = None
     reasons: list[str] = field(default_factory=list)
+    low_factors: list[Factor] = field(default_factory=list)
 
 
 def temperature_score(celsius: float) -> float:
@@ -114,6 +119,12 @@ def _score_if_known(score, value: float | None) -> float | None:
     return None if value is None else score(value)
 
 
+def low_factors(scores: dict[Factor, float]) -> list[Factor]:
+    """점수를 낮춘 항목. 많이 깎은 것부터 담는다."""
+    low = [name for name, score in scores.items() if score < LOW_SCORE]
+    return sorted(low, key=lambda name: WEIGHTS[name] * (100 - scores[name]), reverse=True)
+
+
 def calculate_index(data: IndexInput) -> IndexResult:
     reasons = danger_reasons(data)
     if reasons:
@@ -136,4 +147,6 @@ def calculate_index(data: IndexInput) -> IndexResult:
     weighted = sum(WEIGHTS[name] * score for name, score in known.items())
     # 화면의 점수와 등급이 어긋나지 않게 반올림한 점수로 등급을 정한다.
     score = round(weighted / total_weight, 1)
-    return IndexResult(status="scored", score=score, grade=grade_of(score))
+    return IndexResult(
+        status="scored", score=score, grade=grade_of(score), low_factors=low_factors(known)
+    )

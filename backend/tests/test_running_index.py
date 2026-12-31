@@ -42,6 +42,27 @@ def test_기획서_예시는_40_5점_주의():
     assert result.reasons == []
 
 
+@pytest.mark.parametrize(
+    ("data", "factors"),
+    [
+        # 기온 0.35 × 100 = 35, 대기질 0.35 × 70 = 24.5
+        (HOT_DAY, ["temperature", "air"]),
+        (PERFECT, []),
+        # 비 0.2 × 80 = 16, 바람 0.1 × 100 = 10
+        (replace(PERFECT, precipitation_probability=70, wind_speed_ms=9), ["rain", "wind"]),
+        # 대기질 24.5, 기온 0.35 × 50 = 17.5
+        (replace(PERFECT, temperature_c=1.5, pm25=50), ["air", "temperature"]),
+        # 바람 60점, 대기질 70점은 60점보다 낮지 않다
+        (replace(PERFECT, wind_speed_ms=5, pm10=60), []),
+        (replace(HOT_DAY, pm10=None, pm25=None), ["temperature"]),
+        (replace(HOT_DAY, precipitation="rain"), []),
+        (replace(HOT_DAY, precipitation=None), []),
+    ],
+)
+def test_점수를_낮춘_항목을_많이_깎은_순서로_담는다(data, factors):
+    assert calculate_index(data).low_factors == factors
+
+
 def test_같은_50이라도_pm10이면_54_5점():
     result = calculate_index(replace(HOT_DAY, pm10=50, pm25=None))
     assert (result.score, result.grade) == (54.5, "caution")

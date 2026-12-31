@@ -16,6 +16,7 @@ from app.api.conditions import current_time
 from app.core.config import get_settings
 from app.main import app
 from app.services.condition_parsers import KST
+from app.services.region import service_region
 
 NOW = datetime(2026, 12, 30, 14, 20, tzinfo=KST)
 URL = "/conditions?lat=37.51&lng=127.10"
@@ -115,7 +116,13 @@ def test_정상이면_명세의_모양으로_보낸다(client):
 
     assert res.status_code == 200
     assert res.json() == {
-        "index": {"status": "scored", "score": 40.5, "grade": "caution", "reasons": []},
+        "index": {
+            "status": "scored",
+            "score": 40.5,
+            "grade": "caution",
+            "reasons": [],
+            "low_factors": ["temperature", "air"],
+        },
         "weather": {
             "temperature_c": 30,
             "precipitation": "none",
@@ -160,6 +167,7 @@ def test_한파_특보면_실내_운동을_권한다(client, api):
         "score": None,
         "grade": None,
         "reasons": ["cold_alert"],
+        "low_factors": [],
     }
     assert body["alerts"] == [
         {"type": "cold", "level": "주의보", "issued_at": "2026-12-30T10:00:00+09:00"}
@@ -262,7 +270,13 @@ def test_모두_실패하고_저장된_값도_없으면_unavailable로_200을_�
 
     assert res.status_code == 200
     assert res.json() == {
-        "index": {"status": "unavailable", "score": None, "grade": None, "reasons": []},
+        "index": {
+            "status": "unavailable",
+            "score": None,
+            "grade": None,
+            "reasons": [],
+            "low_factors": [],
+        },
         "weather": None,
         "air": None,
         "alerts": [],
@@ -325,6 +339,25 @@ def test_저장된_값이_깨져_있으면_새로_받는다(client, redis):
 def test_한국_밖이나_숫자가_아닌_좌표는_422(client, api, query):
     assert client.get(f"/conditions?{query}").status_code == 422
     assert api.requests == []
+
+
+@pytest.mark.parametrize("query", ["lat=35.16&lng=126.85", "lat=37.57&lng=126.98"])
+def test_서비스_지역에서_먼_좌표는_400(client, api, query):
+    res = client.get(f"/conditions?{query}")
+
+    assert res.status_code == 400
+    assert res.json()["detail"] == {
+        "code": "OUT_OF_SERVICE_AREA",
+        "message": "지금은 송파구에서 출발하는 코스만 찾을 수 있어요.",
+    }
+    assert api.requests == []
+
+
+def test_줄여서_경계_밖으로_나간_좌표는_받는다(client):
+    west, south, east, north = service_region().bbox
+    for lat, lng in [(south, west), (north, east)]:
+        res = client.get(f"/conditions?lat={lat:.2f}&lng={lng:.2f}")
+        assert res.status_code == 200
 
 
 def test_자세한_좌표도_소수_둘째_자리로_줄여_쓰고_저장하지_않는다(client, api, redis):

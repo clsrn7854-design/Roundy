@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from app.services.running_index import AirGrade, Grade, Precipitation, Status
+from app.services.running_index import AirGrade, Factor, Grade, Precipitation, Status
 
 
 class IndexOut(BaseModel):
@@ -13,6 +13,7 @@ class IndexOut(BaseModel):
     score: float | None
     grade: Grade | None
     reasons: list[str]
+    low_factors: list[Factor]
 
 
 class WeatherOut(BaseModel):
