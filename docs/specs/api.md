@@ -19,22 +19,24 @@
 {"detail": {"code": "OUT_OF_SERVICE_AREA", "message": "지금은 송파구에서 출발하는 코스만 찾을 수 있어요."}}
 ```
 
-화면은 `code`로 상황을 구분하고 `message`를 그대로 보여준다. 422만 FastAPI 기본 형식(`detail`이 목록)을 쓴다.
+화면은 `code`로 상황을 구분하고 `message`를 그대로 보여준다. 422만 FastAPI 기본 형식(`detail`이 목록)을 쓰되, 비밀번호가 되돌아가지 않게 입력값(`input`)은 뺀다.
 
 | 상태 | code | 언제 |
 |---|---|---|
 | 400 | `OUT_OF_SERVICE_AREA` | 출발지가 서비스 지역 밖 |
 | 401 | `LOGIN_FAILED` | 이메일이나 비밀번호가 틀림. 어느 쪽인지 알려주지 않음 |
 | 401 | `TOKEN_INVALID` | 토큰이 없거나 만료됨 |
+| 403 | `PASSWORD_MISMATCH` | 탈퇴할 때 비밀번호가 틀림 |
 | 404 | `NOT_FOUND` | 없거나 내 것이 아님. 삭제된 코스 포함 |
 | 409 | `EMAIL_TAKEN` | 이미 가입한 이메일 |
 | 409 | `PLACE_LABEL_TAKEN`, `PLACE_LIMIT` | 같은 이름의 장소가 있음, 이미 5곳 |
 | 409 | `ALREADY_FAVORITE` | 이미 즐겨찾기한 코스 |
 | 422 | (FastAPI 기본) | 입력 형식이나 범위 오류 |
 | 429 | `TOO_MANY_REQUESTS` | 요청 횟수 초과. `Retry-After` 헤더를 함께 보냄 |
+| 500 | `INTERNAL_ERROR` | 데이터베이스 오류 |
 | 503 | `EXTERNAL_UNAVAILABLE` | 장소·주소 검색 서비스를 쓸 수 없음 |
 
-**요청 횟수 제한 (초안, IP마다 1분)**: 코스 생성 10회, AI 10회, 로그인과 가입 10회, 장소·주소 검색 60회.
+**요청 횟수 제한 (초안, IP마다 1분)**: 코스 생성 10회, AI 10회, 가입·로그인·탈퇴 합쳐서 10회, 장소·주소 검색 60회.
 
 ## 목록
 
@@ -44,6 +46,7 @@
 | POST | /auth/login | 로그인 | 불필요 | FR-A1 |
 | GET | /users/me | 내 정보와 선호 조건 | 필요 | FR-A3 |
 | PATCH | /users/me/preferences | 선호 조건 수정 | 필요 | FR-A3 |
+| POST | /users/me/withdraw | 회원 탈퇴 | 필요 | FR-A5 |
 | GET | /users/me/places | 저장된 장소 목록 | 필요 | FR-C8 |
 | POST | /users/me/places | 장소 저장 | 필요 | FR-C8 |
 | PATCH | /users/me/places/{id} | 장소 이름이나 주소 수정 | 필요 | FR-C8 |
@@ -94,6 +97,14 @@
 
 ```json
 {"distance_km": 3}
+```
+
+### POST /users/me/withdraw
+
+비밀번호를 한 번 더 확인하고 계정, 저장된 장소, 즐겨찾기를 지운다. 되돌릴 수 없다. 응답은 본문 없이 204다.
+
+```json
+{"password": "..."}
 ```
 
 ## 장소
@@ -349,8 +360,9 @@ P0 요구사항이 어느 API, 테이블, 테스트로 이어지는지 적는다
 
 | 요구사항 | API | DB | 테스트 (예정) |
 |---|---|---|---|
-| FR-A1 | /auth/signup, /auth/login | users | test_auth |
+| FR-A1 | /auth/signup, /auth/login | users | test_auth, test_security, test_rate_limit |
 | FR-A3 | /users/me, /users/me/preferences | users | test_users |
+| FR-A5 | /users/me/withdraw | users, saved_places, favorites | test_users |
 | FR-B1, B2, B3, B5, B6 | /conditions | Redis | test_conditions, test_running_index |
 | FR-C1 | /places/search | 저장 안 함 | test_places |
 | FR-C2, C3, C4, C5, C7, C10, C11 | /courses/generate | road_nodes, road_edges, parks, toilets, courses, generation_logs | test_courses, test_course_score |

@@ -28,6 +28,11 @@ class Settings(BaseSettings):
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
+    def check_jwt_secret(self) -> None:
+        """서버를 켤 때만 부른다. 값을 읽을 때 검사하면 DB 구조 변경(Alembic)까지 막힌다."""
+        if len(self.jwt_secret_key) < 32:
+            raise RuntimeError(".env의 JWT_SECRET_KEY를 32자 이상으로 넣어야 합니다.")
+
 
 @lru_cache
 def get_settings() -> Settings:

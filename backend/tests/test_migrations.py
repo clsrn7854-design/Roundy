@@ -1,18 +1,11 @@
 """DB 구조 테스트. 임시 DB를 만들어 적용하고 끝나면 지운다. PostgreSQL이 꺼져 있으면 건너뛴다."""
 
 import asyncio
-import uuid
-from pathlib import Path
 
 import asyncpg
 import pytest
 from alembic import command
-from alembic.config import Config
-from sqlalchemy.engine import make_url
 
-from app.core.config import get_settings
-
-BACKEND = Path(__file__).resolve().parents[1]
 TABLES = {
     "users",
     "saved_places",
@@ -26,19 +19,6 @@ POINT = "ST_SetSRID(ST_MakePoint(127.1, 37.5), 4326)"
 LINE = "ST_GeomFromText('LINESTRING(127.1 37.5, 127.11 37.51)', 4326)"
 
 
-def dsn(url) -> str:
-    return url.set(drivername="postgresql").render_as_string(hide_password=False)
-
-
-async def run_sql(target: str, *statements: str) -> None:
-    conn = await asyncpg.connect(target, timeout=3)
-    try:
-        for statement in statements:
-            await conn.execute(statement)
-    finally:
-        await conn.close()
-
-
 async def table_names(target: str) -> set[str]:
     conn = await asyncpg.connect(target)
     try:
@@ -46,26 +26,6 @@ async def table_names(target: str) -> set[str]:
         return {r["tablename"] for r in rows} & TABLES
     finally:
         await conn.close()
-
-
-@pytest.fixture(scope="module")
-def temp_db():
-    """(alembic 설정, 접속 주소). 이름에 무작위 값을 넣어 개발 DB와 절대 겹치지 않게 한다."""
-    main = make_url(get_settings().database_url)
-    name = f"roundy_test_{uuid.uuid4().hex}"
-    temp = main.set(database=name)
-    try:
-        asyncio.run(run_sql(dsn(main), f'CREATE DATABASE "{name}"'))
-    except (OSError, TimeoutError):
-        pytest.skip("PostgreSQL에 연결할 수 없음")
-    try:
-        asyncio.run(run_sql(dsn(temp), "CREATE EXTENSION postgis"))
-        config = Config(BACKEND / "alembic.ini")
-        config.attributes["database_url"] = temp.render_as_string(hide_password=False)
-        command.upgrade(config, "head")
-        yield config, dsn(temp)
-    finally:
-        asyncio.run(run_sql(dsn(main), f'DROP DATABASE "{name}" WITH (FORCE)'))
 
 
 @pytest.fixture

@@ -46,7 +46,8 @@ npm run lint     # oxlint
   - 프론트엔드: `vite.config.js`의 `envDir: '..'`로 루트 `.env`를 읽고, `VITE_`로 시작하는 변수만 브라우저에 노출된다(`VITE_KAKAO_JS_KEY`). 카카오 REST 키 같은 비밀 키는 `VITE_`를 붙이지 않고 백엔드에서만 쓴다.
 - **DB 연결**: `backend/app/db/connections.py`의 `Connections`가 PostgreSQL(SQLAlchemy async + asyncpg), Redis(redis.asyncio) 연결을 하나씩 만들고, `main.py`의 lifespan이 `app.state.connections`에 넣는다. 핸들러는 `request.app.state.connections`로 꺼내 쓴다.
 - **DB 구조 변경**: 앱 테이블은 `backend/migrations/versions/`에 Alembic 변경 파일을 SQL로 추가한다(이미 적용한 파일은 고치지 않는다). 자동 생성(`--autogenerate`)은 쓰지 않는다. 길과 공원 테이블만 `data/road_graph.sql`이 따로 만든다. 설명은 `docs/specs/db-schema.md`.
-- **테스트 패턴**: `tests/test_health.py`처럼 `app.state.connections`를 같은 메서드를 가진 가짜 객체로 바꿔서 실제 DB 없이 테스트한다. DB 구조만 `tests/test_migrations.py`가 임시 DB를 만들어 확인하고 지운다.
+- **테스트 패턴**: `tests/test_health.py`처럼 `app.state.connections`를 같은 메서드를 가진 가짜 객체로 바꿔서 실제 DB 없이 테스트한다. 회원처럼 DB 제약에 기대는 기능과 DB 구조는 `tests/conftest.py`의 `temp_db`(모듈마다 임시 DB를 만들고 지움)와 `members`로 확인한다.
+- **공통 부품**: 오류는 `ApiError`(`app/core/errors.py`), 로그인이 필요한 API는 `CurrentUser`(`app/api/deps.py`), 요청 횟수 제한은 `seconds_to_wait`(`app/core/rate_limit.py`)를 쓴다.
 - **브라우저는 FastAPI만 호출**한다. 외부 API(기상청, 에어코리아, 카카오 로컬, 도로명주소, Claude) 호출과 DB 접근은 모두 백엔드가 맡는다. 카카오맵 JS SDK만 예외로 브라우저에서 불러온다(`frontend/src/lib/kakaoMap.js`).
 
 ## 데이터 저장 위치 (기획서 기준)
@@ -54,7 +55,7 @@ npm run lint     # oxlint
 - PostgreSQL(+PostGIS): 회원, 코스, 공원, 화장실, 저장된 장소, LLM 호출 로그(JSONB 컬럼, 별도 로그 DB 없음)
 - PostgreSQL(+pgRouting): OSM 보행로 그래프와 지점별 고도. 순환 코스 탐색용. 길 비용(공원 가중치, 이미 지난 길 감점)은 저장하지 않고 탐색할 때 SQL로 계산한다. Neo4j는 2026-12-28에 뺐고 MVP 이후 AI 검색용으로만 재검토한다.
 - 확장(`postgis`, `pgrouting`)은 `docker/postgres/init.sql`이 볼륨을 처음 만들 때만 켠다. 확장을 추가하면 기존 볼륨에는 직접 실행한다.
-- Redis: MVP에서는 기상청·에어코리아·기상특보 응답 캐시만 둔다. 다른 캐시는 성능을 측정한 뒤 추가한다.
+- Redis: MVP에서는 기상청·에어코리아·기상특보 응답 캐시와 요청 횟수 제한만 둔다. 다른 캐시는 성능을 측정한 뒤 추가한다.
 - **카카오 로컬 API 결과(장소 이름, 주소, 좌표)는 DB나 Redis에 저장하지 않는다**(카카오 정책). 저장된 장소(집, 회사)는 행정안전부 도로명주소 API로 주소와 좌표를 구한다.
 - 공공데이터포털 API(기상청, 에어코리아, 두루누비)는 `DATA_GO_KR_SERVICE_KEY` 하나를 함께 쓴다.
 - OSM, DEM 같은 원본 데이터는 `data/raw/`에 두고 Git에 올리지 않는다. 다운로드 스크립트만 올린다.
