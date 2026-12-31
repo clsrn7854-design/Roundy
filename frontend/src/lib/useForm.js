@@ -79,5 +79,12 @@ export function useForm({ initial, validate, submit, explain, others }) {
     }
   }
 
-  return { form: { ref: formRef, onSubmit, noValidate: true }, field, setError, message, sending }
+  return {
+    form: { ref: formRef, onSubmit, noValidate: true },
+    field,
+    setError,
+    message,
+    clearMessage: () => setMessage(null),
+    sending,
+  }
 }

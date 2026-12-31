@@ -208,6 +208,26 @@ test('저장하지 못하면 창 안에 이유를 보여주고, 두 번 눌러�
   expect(screen.getByRole('radio', { name: TOWER.address }).checked).toBe(true)
 })
 
+test('저장하지 못한 이유는 다른 주소를 고르거나 다시 찾으면 사라진다', async () => {
+  const reason = '이 주소의 위치를 찾지 못했어요. 가까운 다른 주소를 골라 주세요.'
+  await show({ [ADD]: failure(400, 'ADDRESS_NOT_LOCATED', reason) })
+  await press('장소 추가')
+  await userEvent.type(label(), '카페')
+  await find()
+  await userEvent.click(await screen.findByLabelText(TOWER.address))
+  await press('장소 저장')
+  await screen.findByText(reason)
+
+  await userEvent.click(screen.getByLabelText(MALL.address))
+  expect(screen.queryByText(reason)).toBeNull()
+
+  await press('장소 저장')
+  await screen.findByText(reason)
+  await find('송파대로 345')
+  await screen.findByLabelText(TOWER.address)
+  expect(screen.queryByText(reason)).toBeNull()
+})
+
 test('다른 탭에서 다섯 곳을 채웠으면, 창을 닫을 때 목록을 다시 부른다', async () => {
   const { calls } = await show({ [ADD]: failure(409, 'PLACE_LIMIT', '5곳까지 저장할 수 있어요.') })
   await press('장소 추가')

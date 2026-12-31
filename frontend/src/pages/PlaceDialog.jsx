@@ -76,7 +76,7 @@ export function PlaceDialog({ place, onSaved, onClose }) {
     }
   }
 
-  const { form, field, setError, message, sending } = useForm({
+  const { form, field, setError, message, clearMessage, sending } = useForm({
     initial,
     validate,
     submit,
@@ -84,6 +84,12 @@ export function PlaceDialog({ place, onSaved, onClose }) {
     others: { address: addressInput },
   })
   const address = field('address')
+
+  function choose(item) {
+    setChosen(item)
+    // 앞에서 고른 주소를 저장하지 못한 이유가 새 주소의 것처럼 보이지 않게 한다.
+    clearMessage()
+  }
 
   async function find(event) {
     event.preventDefault()
@@ -93,7 +99,7 @@ export function PlaceDialog({ place, onSaved, onClose }) {
     if (!query) return
     latest.current += 1
     const id = latest.current
-    setChosen(null)
+    choose(null)
     setFound({ ...IDLE, sending: true })
     let result
     try {
@@ -154,7 +160,7 @@ export function PlaceDialog({ place, onSaved, onClose }) {
                   form={formId}
                   checked={item === chosen}
                   onChange={() => {
-                    setChosen(item)
+                    choose(item)
                     setError('address', null)
                   }}
                 />
