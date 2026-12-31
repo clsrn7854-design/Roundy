@@ -50,6 +50,8 @@ npx vitest run src/pages/LoginPage.test.jsx   # 파일 하나
 - **DB 구조 변경**: 앱 테이블은 `backend/migrations/versions/`에 Alembic 변경 파일을 SQL로 추가한다(이미 적용한 파일은 고치지 않는다). 자동 생성(`--autogenerate`)은 쓰지 않는다. 길과 공원 테이블만 `data/road_graph.sql`이 따로 만든다. 설명은 `docs/specs/db-schema.md`.
 - **테스트 패턴**: `tests/test_health.py`처럼 `app.state.connections`를 같은 메서드를 가진 가짜 객체로 바꿔서 실제 DB 없이 테스트한다. 회원처럼 DB 제약에 기대는 기능과 DB 구조는 `tests/conftest.py`의 `temp_db`(모듈마다 임시 DB를 만들고 지움)와 `members`로 확인한다.
 - **공통 부품**: 오류는 `ApiError`(`app/core/errors.py`), 로그인이 필요한 API는 `CurrentUser`(`app/api/deps.py`), 요청 횟수 제한은 `seconds_to_wait`(`app/core/rate_limit.py`)를 쓴다.
+- **서비스 지역**: 이름, 처음 출발지, 경계는 `backend/app/data/regions/{지역}.json`에 있고 `data/build_region.py`가 만든다. `SERVICE_REGION`으로 고르며, 코드에서는 `services/region.py`의 `service_region()`을 쓰고 지역 이름을 적지 않는다.
+- **지도 화면**: `pages/MapPage.jsx`가 출발지를 들고, `MapView`(카카오맵), `SearchDialog`(검색), `IndexCard`(러닝 지수)는 받아서 그리기만 한다. 지도가 필요한 테스트는 `helpers.jsx`의 `fakeKakao`를 쓴다.
 - **화면 구조**: 주소는 `frontend/src/routes.jsx`, API 호출은 `lib/api.js`의 `request`만 쓴다. 로그인 상태는 `lib/session.js`가 맡고, 로그인·로그아웃·만료·탈퇴 때 어디로 보낼지는 `components/guards.jsx`만 정한다(각 화면은 직접 이동하지 않는다). 입력 화면은 `useForm`과 `components/fields.jsx`, 색은 `index.css`의 변수를 쓴다. 화면 테스트는 `src/test/helpers.jsx`의 `fakeApi`와 `renderApp`으로 쓴다.
 - **브라우저는 FastAPI만 호출**한다. 외부 API(기상청, 에어코리아, 카카오 로컬, 도로명주소, Claude) 호출과 DB 접근은 모두 백엔드가 맡는다. 카카오맵 JS SDK만 예외로 브라우저에서 불러온다(`frontend/src/lib/kakaoMap.js`).
 

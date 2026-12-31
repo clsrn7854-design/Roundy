@@ -14,7 +14,15 @@
   --caution: #8f4a00;
   --caution-bg: #ffebcb;
   --danger: #b23a2e;
+  --grade-poor: #d5ded2;
+  --grade-caution: #ffc46b;
+  --grade-normal: #c6e68a;
+  --grade-good: #4fae6a;
   --shadow: rgba(27, 58, 43, 0.16) 0 4px 12px;
+
+  /* PC 지도 화면의 머리글에서 출발지 칸이 시작하는 자리. 검색 창을 그 아래에 놓는다. */
+  --brand-width: 5.5rem;
+  --start-left: calc(24px + var(--brand-width) + 12px);
 
   font: 100%/1.45 system-ui, 'Segoe UI', 'Malgun Gothic', sans-serif;
   color-scheme: light;

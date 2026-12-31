@@ -1,0 +1,131 @@
+.search {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  color: var(--text);
+  background: var(--bg);
+  border: 0;
+}
+
+.search::backdrop {
+  background: rgba(27, 58, 43, 0.32);
+}
+
+.search-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 8px 16px 16px;
+}
+
+.search-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.search-bar h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.search-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  color: var(--text);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+}
+
+.search-close path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.search-form .button {
+  flex: none;
+}
+
+.search-status {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-sub);
+}
+
+.search-status:empty {
+  position: absolute;
+}
+
+.search-results {
+  margin: 0 -16px;
+  padding: 0;
+  list-style: none;
+}
+
+.search-results li + li {
+  border-top: 1px solid var(--line);
+}
+
+.search-results button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: 56px;
+  justify-content: center;
+  padding: 10px 16px;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.search-results button:hover {
+  background: var(--lime-light);
+}
+
+/* 목록이 화면 끝까지 닿아서 테두리를 안쪽에 그린다. */
+.search-results button:focus-visible {
+  outline-offset: -3px;
+}
+
+.search-results strong {
+  font-weight: 600;
+}
+
+.search-results span {
+  font-size: 0.875rem;
+  color: var(--text-sub);
+}
+
+/* PC는 위쪽 출발지 칸 바로 아래에 놓는다. 자리는 MapPage.css의 머리글과 맞춘다. */
+@media (min-width: 768px) {
+  .search {
+    top: 68px;
+    left: var(--start-left);
+    width: 420px;
+    height: fit-content;
+    max-height: calc(100svh - 84px);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .search-body {
+    min-height: 0;
+  }
+}

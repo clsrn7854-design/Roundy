@@ -1,0 +1,219 @@
+/* 지도 위에 겹쳐 둔다. 아래쪽 48px는 카카오 로고와 출처 자리라서 가리지 않는다. */
+.index {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - 48px);
+}
+
+.index-summary {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 16px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  background: var(--lime-light);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.index-summary:focus-visible {
+  outline-offset: -3px;
+}
+
+.index-more {
+  flex: none;
+  margin-left: auto;
+  font-size: 0.875rem;
+  color: var(--green-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.index-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--text-sub);
+  border-radius: 50%;
+}
+
+.index-poor {
+  background: var(--grade-poor);
+}
+
+.index-caution {
+  background: var(--grade-caution);
+}
+
+.index-normal {
+  background: var(--grade-normal);
+}
+
+.index-good {
+  background: var(--grade-good);
+}
+
+/* 모바일에서는 펼쳤을 때만 보인다. */
+.index-detail {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+  background: var(--lime-light);
+  border-radius: 0 0 20px 20px;
+  box-shadow: var(--shadow);
+}
+
+.index-open {
+  display: flex;
+}
+
+.index-detail :is(p, h2) {
+  margin: 0;
+}
+
+.index-detail h2 {
+  font-size: 1rem;
+}
+
+.index-headline {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.index-score {
+  font-variant-numeric: tabular-nums;
+}
+
+.index-reasons {
+  margin: 0;
+  padding-left: 20px;
+}
+
+/* 구간의 폭은 등급의 점수 폭(40, 20, 20, 20)과 같다. */
+.index-bar {
+  position: relative;
+  display: flex;
+  padding-top: 6px;
+  font-size: 0.75rem;
+  color: var(--text-sub);
+  text-align: center;
+}
+
+.index-part {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.index-part-poor {
+  flex-grow: 2;
+}
+
+.index-color {
+  display: block;
+  height: 10px;
+  margin-bottom: 4px;
+}
+
+.index-part-poor .index-color {
+  border-radius: 5px 0 0 5px;
+}
+
+.index-part-good .index-color {
+  border-radius: 0 5px 5px 0;
+}
+
+.index-mark {
+  position: absolute;
+  top: 2px;
+  box-sizing: border-box;
+  width: 6px;
+  height: 18px;
+  background: var(--text);
+  border: 1px solid var(--bg);
+  border-radius: 3px;
+  transform: translateX(-50%);
+}
+
+.index-low {
+  font-size: 0.9375rem;
+}
+
+.index-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 12px 16px;
+  margin: 4px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--button-line);
+}
+
+.index-values dt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  align-items: center;
+  font-size: 0.875rem;
+  color: var(--text-sub);
+}
+
+.index-values dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.index-value-more {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.index-stale {
+  padding: 0 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--caution);
+  background: var(--caution-bg);
+  border-radius: 6px;
+}
+
+.index-note {
+  font-size: 0.875rem;
+}
+
+.index-time {
+  font-size: 0.8125rem;
+  color: var(--text-sub);
+}
+
+@media (min-width: 768px) {
+  .index {
+    inset: 16px auto auto 16px;
+    width: 320px;
+    max-height: calc(100% - 64px);
+  }
+
+  .index-summary {
+    display: none;
+  }
+
+  .index-detail {
+    display: flex;
+    padding: 20px;
+    border-radius: 20px;
+  }
+}

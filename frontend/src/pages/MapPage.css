@@ -6,95 +6,169 @@
 
 .app-header {
   display: flex;
-  align-items: baseline;
   gap: 12px;
-  padding: 12px 16px;
+  align-items: center;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--line);
 }
 
-.app-header h1 {
-  flex: none;
-  margin: 0;
-  font-size: 1.375rem;
-  color: var(--green);
-}
-
-.app-header p {
-  margin: 0;
-  font-size: 0.875rem;
-  color: var(--text-sub);
-}
-
-.map-area {
-  position: relative;
-  flex: 1;
-}
-
-.map {
-  width: 100%;
-  height: 100%;
-}
-
-.map-error {
+/* 모바일은 자리가 좁아서 이름을 보여주지 않는다. 화면 낭독기에는 제목으로 남긴다. */
+.app-header h1,
+.visually-hidden {
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  margin: 0;
-  padding: 16px;
-  text-align: center;
-  color: var(--text);
-  background: var(--bg);
-}
-
-.health {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 12px;
-  font-size: 0.75rem;
-  color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  box-shadow: var(--shadow);
-}
-
-.health-ok strong {
-  color: var(--green);
-}
-
-.health-degraded strong,
-.health-unreachable strong {
-  color: var(--danger);
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .app-header a {
   display: flex;
+  flex: none;
   align-items: center;
-  align-self: center;
   min-height: 44px;
   margin-left: auto;
   font-weight: 600;
+}
+
+/* 글자를 크게 키워 이름이 네 글자도 안 들어가면 "바꾸기"가 다음 줄로 내려간다. */
+.start-button {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 14px;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  background: var(--bg);
+  border: 1px solid var(--input-line);
+  border-radius: 10px;
+}
+
+.start-button:hover {
+  border-color: var(--green);
+}
+
+.start-button svg {
+  flex: none;
+  fill: none;
+  stroke: var(--text-sub);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.start-name {
+  flex: 1 1 4em;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.map-notice {
+.start-change {
+  flex: none;
+  margin-left: auto;
+  font-size: 0.875rem;
+  color: var(--green);
+}
+
+.map-area {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.map-area > .map-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.map-loading {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  margin: 0;
+  padding: 16px;
+}
+
+.map-loading .retry {
+  align-items: center;
+}
+
+.map-status {
   position: absolute;
-  top: 12px;
+  bottom: 40px;
   left: 50%;
   z-index: 10;
-  box-sizing: border-box;
   width: max-content;
   max-width: calc(100% - 24px);
-  margin: 0;
-  padding: 12px 16px;
-  background: var(--lime-light);
+  transform: translateX(-50%);
+}
+
+.map-message {
+  display: flex;
+  gap: 4px 12px;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 8px 16px;
+  background: var(--bg);
+  border: 1px solid var(--button-line);
   border-radius: 12px;
   box-shadow: var(--shadow);
-  transform: translateX(-50%);
+}
+
+.map-message button {
+  flex: none;
+  min-height: 44px;
+  margin: -4px -8px -4px 0;
+  padding: 0 8px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--green);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+}
+
+.map-message button:hover {
+  color: var(--green-dark);
+}
+
+@media (min-width: 768px) {
+  .app-header {
+    min-height: 64px;
+    padding: 0 24px;
+    box-sizing: border-box;
+  }
+
+  .app-header h1 {
+    position: static;
+    flex: none;
+    width: var(--brand-width);
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    font-size: 1.375rem;
+    color: var(--green);
+  }
+
+  .start-button {
+    flex: 0 1 420px;
+  }
 }
