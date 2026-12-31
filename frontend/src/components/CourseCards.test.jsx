@@ -46,19 +46,18 @@ test('점수순 그대로 순위, 이름, 점수와 값을 보여준다', () => 
     '예상 시간': '33분',
     오르막: '19m',
     입구까지: '바로 앞',
+    화장실: '2곳',
   })
   expect(values(river)).toMatchObject({ 오르막: '9m', 입구까지: '1.4km' })
-  expect(values(stream)).toMatchObject({ '예상 시간': '31분', 입구까지: '930m' })
+  expect(values(stream)).toMatchObject({ '예상 시간': '31분', 입구까지: '930m', 화장실: '0곳' })
   expect(lake.textContent).toContain('71.5점')
   expect(river.textContent).toContain('69.0점')
   expect(lake.textContent).toContain(COURSES[0].reason)
 })
 
-test('화장실과 확인이 필요한 길을 알린다', () => {
+test('확인이 필요한 길을 알린다', () => {
   render(<Host />)
   const [lake, river, stream] = cards().map(({ textContent }) => textContent)
-  expect(lake).toContain('코스 근처 화장실 2곳')
-  expect(stream).toContain('확인된 화장실 없음')
   expect(river).toContain('보행로 확인 필요 15%')
   expect(lake).not.toContain('확인 필요')
   expect(stream).not.toContain('확인 필요')

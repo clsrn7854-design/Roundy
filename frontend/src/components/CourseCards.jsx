@@ -144,23 +144,19 @@ function Card({ course, reason, rank, pace, pressed, onPress, detail, onOpen }) 
         <Value name="예상 시간">{timeText(course.distance_m, pace)}</Value>
         <Value name="오르막">{course.elevation_gain_m}m</Value>
         <Value name="입구까지">{accessText(course.access_m)}</Value>
+        <Value name="화장실">{course.toilet_count}곳</Value>
       </dl>
       <p className="course-reason">{reason}</p>
-      {unverified && (
-        <p className="course-caution">
-          <svg aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M12 4l9 16H3z" />
-            <path d="M12 10v4.5M12 17v.4" />
-          </svg>
-          {unverified}
-        </p>
-      )}
       <div className="course-bottom">
-        <p>
-          {course.toilet_count > 0
-            ? `코스 근처 화장실 ${course.toilet_count}곳`
-            : '확인된 화장실 없음'}
-        </p>
+        {unverified && (
+          <p className="course-caution">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M12 4l9 16H3z" />
+              <path d="M12 10v4.5M12 17v.4" />
+            </svg>
+            {unverified}
+          </p>
+        )}
         <Link className="course-more" {...detail} aria-label={`${name} 자세히 보기`} onClick={onOpen}>
           자세히 보기
         </Link>
