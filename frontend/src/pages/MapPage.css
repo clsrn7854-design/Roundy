@@ -183,7 +183,8 @@
     color: var(--green);
   }
 
+  /* 1280px에서도 거리와 조건까지 한 줄에 들어가는 폭. 더 넓으면 380px까지 넓힌다. */
   .start-button {
-    flex: 0 1 380px;
+    flex: 0 1 clamp(240px, 100vw - 1020px, 380px);
   }
 }

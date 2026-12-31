@@ -192,6 +192,30 @@ export function MapPage() {
     }
   }, [searchingId, attempt, keepCourses])
 
+  const askReasons = useEffectEvent(() =>
+    request('/ai/explain', {
+      method: 'POST',
+      body: { course_ids: entry.data.courses.map(({ id }) => id), conditions: entry.conditions },
+    }).then(
+      ({ items }) => Object.fromEntries(items.map((item) => [item.course_id, item.reason])),
+      // 기본 문구가 있어서 알리지 않는다. 다시 부르지도 않는다.
+      () => ({}),
+    ),
+  )
+  // 기다리는 동안 다른 카드를 골랐을 수 있어서, 답이 온 때의 기록에 더한다.
+  // 코스 목록(data)을 새로 만들면 지도가 다시 맞춰지므로 글은 따로 둔다.
+  const keepReasons = useEffectEvent((reasons) => keepCourses({ ...entry, reasons }))
+
+  const unexplainedId = view === 'list' && !entry.reasons ? entry.id : null
+  useEffect(() => {
+    if (unexplainedId === null) return
+    let left = false
+    askReasons().then((reasons) => !left && keepReasons(reasons))
+    return () => {
+      left = true
+    }
+  }, [unexplainedId])
+
   // 판이 바뀌면 누른 버튼이 사라지므로 커서를 새 판으로 옮긴다. 처음 열었을 때는 옮기지 않는다.
   const searchOpen = Boolean(state?.search)
   const shownView = useRef(null)
@@ -349,6 +373,7 @@ export function MapPage() {
             id={entry.id}
             start={entry.start}
             courses={entry.data.courses}
+            reasons={entry.reasons}
             selected={entry.selected}
             onSelect={select}
             pace={pace}

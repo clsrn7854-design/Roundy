@@ -1,6 +1,7 @@
 // 찾은 코스는 방문 기록(location.state.courses)에 둔다. 그래서 뒤로 가기가 결과만 닫고,
 // 새로고침하거나 다른 화면에서 돌아와도 다시 요청하지 않는다.
-// 모양: { id, start, conditions, data: 서버의 답 또는 null(찾는 중), selected: 고른 카드 }
+// 모양: { id, start, conditions, data: 서버의 답 또는 null(찾는 중), selected: 고른 카드,
+//         reasons: { 코스 번호: AI가 쓴 추천 이유 }. 아직 묻지 않았으면 없다 }
 
 const isPoint = (value) => Number.isFinite(value?.lat) && Number.isFinite(value?.lng)
 

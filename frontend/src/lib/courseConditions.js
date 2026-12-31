@@ -23,6 +23,15 @@ export function joinDistance({ choice, customDistance }) {
   return choice === CUSTOM ? parseDistance(customDistance) : choice
 }
 
+/** 문장에서 찾은 조건 중 말한 것만 고른 값으로 바꾼다. 말하지 않은 것(null)은 넣지 않는다. */
+export function conditionsPart({ distance_km: km, flat, toilet }) {
+  return {
+    ...(km !== null && splitDistance(km)),
+    ...(flat !== null && { flat }),
+    ...(toilet !== null && { toilet }),
+  }
+}
+
 function read() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(KEY))

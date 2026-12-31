@@ -1,9 +1,10 @@
 /* 모바일은 지도 아래의 판, PC는 머리글 안의 한 줄. 어디에 놓을지는 MapPage가 정한다. */
 .picker {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 16px 16px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+  align-items: center;
+  padding: 4px 16px 16px;
   border-top: 1px solid var(--line);
 }
 
@@ -12,8 +13,29 @@
   font-size: 1.125rem;
 }
 
+.picker .sentence-toggle {
+  margin-right: -8px;
+}
+
+.picker .sentence,
+.picker-form {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.picker .sentence {
+  margin-bottom: 8px;
+}
+
+.picker-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 @media (min-width: 768px) {
   .picker {
+    display: flex;
     flex-flow: row wrap;
     gap: 8px;
     align-items: center;
@@ -32,14 +54,39 @@
     white-space: nowrap;
   }
 
+  .picker .sentence-toggle {
+    align-self: flex-start;
+    margin-right: 0;
+  }
+
+  /* 문장 칸이 한 줄을 쓰고, 바뀌는 거리와 조건 버튼은 그 아래에 온다. */
+  .picker .sentence {
+    flex: 1 1 24rem;
+    max-width: 40rem;
+    margin-bottom: 0;
+  }
+
+  .picker .sentence + .picker-form {
+    flex-basis: 100%;
+  }
+
+  .picker-form {
+    flex-flow: row wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
   /* 머리글에서는 칸 이름을 칸 왼쪽에 두어 한 줄을 지킨다. */
-  .picker .field {
+  .picker-form .field {
     flex-flow: row wrap;
     align-items: center;
   }
 
-  .picker .field-row input {
+  .picker-form .field-row input {
     width: 5rem;
+  }
+
+  .picker .field-row input {
     min-height: 44px;
     padding: 8px 12px;
   }

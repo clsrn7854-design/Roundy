@@ -1,4 +1,5 @@
 // 코스와 조건을 화면의 글로 바꾼다. 규칙은 docs/specs/course-screen.md의 "코스 카드".
+import { ro } from './korean.js'
 
 /** 출발지에서 이보다 가까운 입구는 "바로 앞"이고, 핀과 겹치므로 지도에 따로 그리지 않는다. */
 export const NEARBY_M = 50
@@ -47,6 +48,18 @@ export function paceText(pace) {
 
 export function conditionsText({ distance_km: km, flat, toilet }) {
   return [`${km}km`, flat && '평지', toilet && '화장실'].filter(Boolean).join(' · ')
+}
+
+/** 문장에서 찾은 조건. 말하지 않은 것(null)은 빼고, 끄라고 한 것은 "상관없음"으로 적는다. */
+export function understoodText({ distance_km: km, flat, toilet }) {
+  const words = [
+    km !== null && `${km}km`,
+    flat !== null && (flat ? '평지 위주' : '평지 상관없음'),
+    toilet !== null && (toilet ? '화장실 포함' : '화장실 상관없음'),
+  ]
+    .filter(Boolean)
+    .join(', ')
+  return `${words}${ro(words)} 이해했어요. 아래에서 바꿀 수 있어요.`
 }
 
 /** 서버가 제안한 조건으로 다시 찾는 버튼의 글. */

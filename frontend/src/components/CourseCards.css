@@ -44,6 +44,12 @@
   margin: 0;
 }
 
+/* 추천 이유가 AI의 글로 바뀌어도 카드와 지도의 크기가 그대로이게 세 줄을 비워 둔다. */
+.course .course-reason {
+  min-height: 4.5em;
+  line-height: 1.5;
+}
+
 .course-top {
   display: flex;
   gap: 8px;
@@ -163,11 +169,26 @@
 }
 
 .courses-note {
+  display: flex;
+  flex-direction: column;
   margin: 0;
   padding: 0 16px 10px;
   font-size: 0.75rem;
+  line-height: 1.5;
   color: var(--text-sub);
   text-align: center;
+}
+
+/* 나중에 글이 생겨도 지도 크기가 바뀌지 않게 비어 있을 때도 한 줄을 차지한다. */
+.courses-ai {
+  min-height: 1.5em;
+}
+
+/* 카드가 좁아서 추천 이유가 네 줄이 될 수 있는 폭. */
+@media (max-width: 359px), (min-width: 768px) and (max-width: 899px) {
+  .course .course-reason {
+    min-height: 6em;
+  }
 }
 
 @media (min-width: 768px) {
@@ -183,6 +204,8 @@
   }
 
   .courses-note {
+    flex-flow: row wrap;
+    column-gap: 16px;
     text-align: left;
   }
 }

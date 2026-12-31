@@ -17,12 +17,22 @@ const middle = (element) => {
 
 /**
  * 점수순 코스 카드. 모바일은 옆으로 넘겨 가운데 온 카드를, PC는 누른 카드를 onSelect(순서)로 알린다.
- * id는 이 결과의 번호이고, start는 찾을 때의 출발지다.
+ * id는 이 결과의 번호이고, start는 찾을 때의 출발지다. reasons는 AI가 쓴 추천 이유({코스 번호: 글})다.
  */
-export function CourseCards({ id, start, courses, selected, onSelect, pace, title }) {
+export function CourseCards({
+  id,
+  start,
+  courses,
+  reasons = {},
+  selected,
+  onSelect,
+  pace,
+  title,
+}) {
   const titleId = useId()
   const list = useRef(null)
   const timer = useRef(null)
+  const reasonOf = (course) => reasons[course.id] ?? course.reason
 
   const settle = useEffectEvent(() => {
     const center = middle(list.current)
@@ -84,6 +94,7 @@ export function CourseCards({ id, start, courses, selected, onSelect, pace, titl
           <Card
             key={course.id}
             course={course}
+            reason={reasonOf(course)}
             rank={i + 1}
             pace={pace}
             pressed={i === selected}
@@ -91,7 +102,7 @@ export function CourseCards({ id, start, courses, selected, onSelect, pace, titl
             detail={detailLink(course, 'courses', {
               rank: i + 1,
               score: course.score,
-              reason: course.reason,
+              reason: reasonOf(course),
               access_m: course.access_m,
               start,
             })}
@@ -101,12 +112,17 @@ export function CourseCards({ id, start, courses, selected, onSelect, pace, titl
           />
         ))}
       </ol>
-      <p className="courses-note">예상 시간은 1km {paceText(pace)} 기준 · 고도 Copernicus DEM</p>
+      <p className="courses-note">
+        <span>예상 시간은 1km {paceText(pace)} 기준 · 고도 Copernicus DEM</span>
+        <span className="courses-ai">
+          {courses.some((course) => reasons[course.id]) && '추천 이유는 AI가 코스 데이터로 썼어요'}
+        </span>
+      </p>
     </section>
   )
 }
 
-function Card({ course, rank, pace, pressed, onPress, detail, onOpen }) {
+function Card({ course, reason, rank, pace, pressed, onPress, detail, onOpen }) {
   const name = courseName(course)
   const unverified = unverifiedText(course.unverified_ratio)
   return (
@@ -129,7 +145,7 @@ function Card({ course, rank, pace, pressed, onPress, detail, onOpen }) {
         <Value name="오르막">{course.elevation_gain_m}m</Value>
         <Value name="입구까지">{accessText(course.access_m)}</Value>
       </dl>
-      <p>{course.reason}</p>
+      <p className="course-reason">{reason}</p>
       {unverified && (
         <p className="course-caution">
           <svg aria-hidden="true" viewBox="0 0 24 24">

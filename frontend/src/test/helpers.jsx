@@ -242,6 +242,7 @@ export function fakeApi(replies = {}) {
     'GET /conditions': { body: CONDITIONS },
     'GET /favorites': { body: { items: [] } },
     'GET /users/me/places': { body: { items: [] } },
+    'POST /ai/explain': { body: { items: [] } },
   }
   vi.stubGlobal('fetch', async (url, { method = 'GET', headers = {}, body } = {}) => {
     const { pathname, search } = new URL(url)

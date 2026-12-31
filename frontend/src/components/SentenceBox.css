@@ -1,0 +1,46 @@
+/* 놓이는 자리는 CoursePicker.css가 정한다. */
+.sentence-toggle {
+  min-height: 44px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--green);
+  white-space: nowrap;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+}
+
+.sentence-toggle:hover {
+  color: var(--green-dark);
+}
+
+.sentence .field label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sentence .field-row .button {
+  flex: none;
+  padding: 8px 16px;
+}
+
+.sentence-message {
+  margin: 8px 0 0;
+  padding: 10px 14px;
+  font-size: 0.9375rem;
+  background: var(--lime-light);
+  border-radius: 12px;
+}
+
+/* 비어 있을 때 자리를 차지하지 않게 한다. display: none은 화면 낭독기에서도 사라져서 쓰지 않는다. */
+.sentence-message:empty {
+  position: absolute;
+  padding: 0;
+}
