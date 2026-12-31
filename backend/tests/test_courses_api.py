@@ -21,8 +21,8 @@ from tests.test_courses import course
 
 START = at(-12.3, 4.56)
 KEYS = {
-    "id", "place", "kind", "laps", "distance_m", "elevation_gain_m", "unverified_ratio",
-    "toilet_count", "toilets", "access_m", "score", "reason", "path",
+    "id", "place", "kind", "laps", "direction", "distance_m", "elevation_gain_m",
+    "unverified_ratio", "toilet_count", "toilets", "access_m", "score", "reason", "path",
 }  # fmt: skip
 
 
@@ -63,6 +63,8 @@ def test_코스를_점수순으로_최대_3개_보낸다(client):
     assert (lake["kind"], lake["laps"], lake["distance_m"]) == ("loop", 4, 5200)
     assert lake["reason"] == "석촌호수에서 네 바퀴 도는 5.2km 코스예요. 오르막이 거의 없어요."
     assert lake["path"]["type"] == "LineString"
+    directions = {c["place"]: c["direction"] for c in courses}
+    assert directions == {"석촌호수": None, "탄천": "n", "오금공원": "s"}
     assert lake["path"]["coordinates"][0] == pytest.approx([127.1028, at(0, 300)["lat"]], abs=1e-5)
     assert lake["toilet_count"] == len(lake["toilets"]) == 2
     assert set(lake["toilets"][0]) == {"lat", "lng"}

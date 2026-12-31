@@ -9,6 +9,7 @@ from app.services.course_math import (
     count_turns,
     course_score,
     describe,
+    direction,
     heights_along,
     is_flat,
     near_points,
@@ -137,6 +138,33 @@ def test_반대로_돌아도_같은_길이고_바퀴_수가_다르면_다른_길
     assert route_hash([1, 2, 3, 1], 1) == route_hash([1, 3, 2, 1], 1)
     assert route_hash([1, 2, 3, 1], 1) != route_hash([1, 2, 3, 1], 2)
     assert route_hash([1, 23, 1], 1) != route_hash([12, 3, 1], 1)
+
+
+def toward(degrees, meters=1000):
+    """북쪽에서 시계 방향으로 degrees만큼 돈 곳까지 갔다가 되돌아오는 길."""
+    angle = math.radians(degrees)
+    far = (
+        127.1 + meters * math.sin(angle) / (111_320 * math.cos(math.radians(37.5))),
+        37.5 + meters * math.cos(angle) / 111_320,
+    )
+    return [(127.1, 37.5), far, (127.1, 37.5)]
+
+
+@pytest.mark.parametrize(
+    ("degrees", "expected"),
+    [
+        (0, "n"), (45, "ne"), (90, "e"), (135, "se"), (180, "s"), (225, "sw"), (270, "w"),
+        (315, "nw"), (22, "n"), (23, "ne"), (337, "nw"), (338, "n"),
+    ],
+)  # fmt: skip
+def test_방향은_8개로_나눈다(degrees, expected):
+    assert direction(toward(degrees)) == expected
+
+
+def test_방향은_입구에서_가장_먼_곳을_본다():
+    entrance, east, _ = toward(90, 300)
+    _, north, _ = toward(0, 900)
+    assert direction([entrance, east, north, east, entrance]) == "n"
 
 
 def test_미터로_바꾼다():

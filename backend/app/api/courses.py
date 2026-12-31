@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import time
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict
 from uuid import UUID
 
@@ -10,17 +11,19 @@ from app.api.deps import limit_generate
 from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.db.connections import LimitedDb
-from app.db.courses import log_generation, save_courses
+from app.db.courses import find_course, log_generation, parks_on, save_courses, toilets_near
 from app.schemas.courses import (
     ConditionsOut,
+    CourseDetailOut,
     CourseOut,
     CoursesIn,
     CoursesOut,
+    ParkOut,
     PathOut,
     SuggestionOut,
 )
 from app.schemas.region import Location
-from app.services.course_math import describe
+from app.services.course_math import describe, direction
 from app.services.course_search import Candidate
 from app.services.courses import Conditions, recommend
 from app.services.region import out_of_service_area, service_region
@@ -63,6 +66,26 @@ async def generate(request: Request, body: CoursesIn, background: BackgroundTask
     return CoursesOut(courses=courses, suggestion=suggestion)
 
 
+@router.get("/{id}")
+async def get_course(request: Request, id: UUID) -> CourseDetailOut:
+    engine = request.app.state.connections.postgres
+    region = get_settings().service_region
+    course = await find_course(engine, region, id)
+    if course is None:
+        raise course_not_found()
+    parks, toilets = await asyncio.gather(
+        parks_on(engine, region, id), toilets_near(engine, region, course["line"])
+    )
+    return CourseDetailOut(
+        **summary_values(course),
+        unverified_ratio=round(course["unverified_ratio"], 2),
+        toilet_count=len(toilets),
+        toilets=_locations(toilets),
+        path=PathOut(coordinates=course["line"]),
+        parks=[ParkOut(**park) for park in parks],
+    )
+
+
 async def _log(
     db: LimitedDb, region: str, wanted: Conditions, result_count: int, duration_ms: int
 ) -> None:
@@ -74,17 +97,43 @@ async def _log(
         logger.warning("코스 생성 기록을 남기지 못함: %s", type(e).__name__)
 
 
+def course_not_found() -> ApiError:
+    return ApiError(404, "NOT_FOUND", "없거나 지워진 코스예요.")
+
+
+def summary_values(course: Mapping) -> dict:
+    """CourseSummary의 값. line으로 방향을 계산한다."""
+    return {
+        "id": course["id"],
+        "place": course["place"],
+        "kind": course["kind"],
+        "laps": course["laps"],
+        "direction": _direction(course["kind"], course["line"]),
+        "distance_m": round(course["distance_m"]),
+        "elevation_gain_m": round(course["elevation_gain_m"]),
+    }
+
+
+def _direction(kind: str, line: Sequence[Sequence[float]]) -> str | None:
+    return direction(line) if kind == "out_and_back" else None
+
+
+def _locations(points: Sequence[tuple[float, float]]) -> list[Location]:
+    return [Location(lat=lat, lng=lng) for lng, lat in points]
+
+
 def _course_out(id: UUID, course: Candidate) -> CourseOut:
     return CourseOut(
         id=id,
         place=course.place,
         kind=course.kind,
         laps=course.laps,
+        direction=_direction(course.kind, course.line),
         distance_m=round(course.distance_m),
         elevation_gain_m=round(course.gain_m),
         unverified_ratio=round(course.unverified_ratio, 2),
         toilet_count=len(course.toilets),
-        toilets=[Location(lat=lat, lng=lng) for lng, lat in course.toilets],
+        toilets=_locations(course.toilets),
         access_m=round(course.access_m),
         score=course.score,
         reason=describe(course.place, course.kind, course.laps, course.distance_m, course.flat),

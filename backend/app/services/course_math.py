@@ -19,6 +19,7 @@ MAX_ACCESS_M = 2000
 FLAT_GAIN_PER_KM = 5
 LAP_PENALTY = 8
 SAME_PATH_M = 40  # 이 안이면 같은 길로 본다. 20m로는 넓은 길의 건너편을 놓쳤다
+DIRECTIONS = ("n", "ne", "e", "se", "s", "sw", "w", "nw")
 LAP_WORDS = {1: "한", 2: "두", 3: "세", 4: "네"}
 
 Point = tuple[float, float]
@@ -84,6 +85,15 @@ def climb(heights: Sequence[float]) -> float:
             total += max(height - base, 0)
             base = height
     return total
+
+
+def direction(line: Sequence[Sequence[float]]) -> str:
+    """입구(첫 점)에서 가장 먼 곳이 있는 쪽. 이름이 같은 왕복 코스를 구분할 때 쓴다."""
+    entrance, *rest = to_meters(line)
+    x, y = max(rest, key=lambda point: math.dist(entrance, point))
+    # 북쪽이 0도이고 시계 방향이다.
+    degrees = math.degrees(math.atan2(x - entrance[0], y - entrance[1]))
+    return DIRECTIONS[round(degrees / 45) % 8]
 
 
 def count_turns(points: Sequence[Point]) -> int:

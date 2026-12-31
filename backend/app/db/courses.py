@@ -4,10 +4,15 @@ import json
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import text
+from sqlalchemy import RowMapping, text
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.db.connections import LimitedDb
-from app.services.course_search import Candidate
+from app.services.course_math import near_points, resample, to_meters
+from app.services.course_search import TOILET_M, Candidate
+
+SUMMARY = "c.id, c.place, c.kind, c.laps, c.distance_m, c.elevation_gain_m"
+PATH = "ST_AsGeoJSON(c.geometry)::json -> 'coordinates' AS line"
 
 SAVE = text(
     """
@@ -42,6 +47,53 @@ async def save_courses(db: LimitedDb, region: str, courses: Sequence[Candidate])
                 },
             )
     return [ids[course.route_hash] for course in courses]
+
+
+async def find_course(engine: AsyncEngine, region: str, id: UUID) -> dict | None:
+    """저장된 코스. line은 [경도, 위도] 목록이다."""
+    query = f"""
+        SELECT {SUMMARY}, c.unverified_ratio, {PATH}
+        FROM courses c WHERE c.id = :id AND c.region = :region
+    """
+    async with engine.connect() as conn:
+        row = (
+            (await conn.execute(text(query), {"id": id, "region": region})).mappings().one_or_none()
+        )
+    return row and dict(row)
+
+
+async def parks_on(engine: AsyncEngine, region: str, id: UUID) -> Sequence[RowMapping]:
+    """코스가 50m 넘게 지나는 1만㎡ 이상 공원. 많이 지나는 순서로, 이름이 같은 조각은 묶는다."""
+    query = """
+        SELECT name, ST_AsGeoJSON(ST_Multi(ST_Union(boundary)))::json AS boundary
+        FROM (
+            SELECT p.id, p.name, p.boundary,
+                   ST_Length(ST_Intersection(c.geometry, p.boundary)::geography) AS inside_m
+            FROM courses c
+            JOIN parks p ON p.region = c.region AND ST_Intersects(p.boundary, c.geometry)
+            WHERE c.id = :id AND c.region = :region AND p.area_m2 >= 10000
+        ) crossed
+        GROUP BY name, CASE WHEN name IS NULL THEN id END
+        HAVING sum(inside_m) > 50
+        ORDER BY sum(inside_m) DESC, min(id)
+    """
+    async with engine.connect() as conn:
+        return (await conn.execute(text(query), {"id": id, "region": region})).mappings().all()
+
+
+async def toilets_near(
+    engine: AsyncEngine, region: str, line: Sequence[Sequence[float]]
+) -> list[tuple[float, float]]:
+    """코스 근처 화장실의 [경도, 위도]. 추천할 때와 같은 계산이라 개수가 달라지지 않는다."""
+    query = """
+        SELECT ST_X(location) AS lng, ST_Y(location) AS lat FROM toilets
+        WHERE region = :region AND location IS NOT NULL ORDER BY id
+    """
+    async with engine.connect() as conn:
+        rows = (await conn.execute(text(query), {"region": region})).all()
+    toilets = [(row.lng, row.lat) for row in rows]
+    near = near_points(to_meters(toilets), resample(to_meters(line), 20), TOILET_M)
+    return [toilets[i] for i in near]
 
 
 async def log_generation(
