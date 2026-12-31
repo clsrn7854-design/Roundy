@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import DBAPIError
 
 from app.api import (
+    ai,
     auth,
     conditions,
     courses,
@@ -42,6 +43,7 @@ app.include_router(region.router)
 app.include_router(places.router)
 app.include_router(conditions.router)
 app.include_router(courses.router)
+app.include_router(ai.router)
 app.include_router(favorites.router)
 app.include_router(auth.router)
 app.include_router(users.router)

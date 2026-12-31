@@ -10,6 +10,7 @@ from sqlalchemy import RowMapping, text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, create_async_engine
 
 from app.core.config import Settings
+from app.services.llm import LlmClient
 
 # 코스 하나를 만들 때 길 탐색을 여러 번 한다. 요청이 몰려도 로그인 같은 다른 일이 쓸 연결을 남긴다.
 ROUTING_CONNECTIONS = 4
@@ -47,6 +48,7 @@ class Connections:
             settings.redis_url, socket_connect_timeout=0.5, socket_timeout=0.5
         )
         self.http = httpx.AsyncClient()
+        self.llm = LlmClient(settings.llm_model, settings.anthropic_api_key)
 
     async def close(self) -> None:
         await self.postgres.dispose()

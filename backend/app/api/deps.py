@@ -13,6 +13,7 @@ from app.db.users import User, find_by_id
 AUTH_LIMIT = 10
 SEARCH_LIMIT = 60
 GENERATE_LIMIT = 10
+AI_LIMIT = 10
 
 bearer = HTTPBearer(auto_error=False)
 
@@ -43,6 +44,16 @@ async def limit_search(request: Request) -> None:
 async def limit_generate(request: Request) -> None:
     """코스 생성은 IP마다 1분에 10회."""
     await _limit(request, "generate", GENERATE_LIMIT)
+
+
+async def limit_parse(request: Request) -> None:
+    """문장으로 찾기는 IP마다 1분에 10회."""
+    await _limit(request, "ai_parse", AI_LIMIT)
+
+
+async def limit_explain(request: Request) -> None:
+    """추천 이유는 IP마다 1분에 10회. 코스를 찾을 때마다 부르므로 문장과 따로 센다."""
+    await _limit(request, "ai_explain", AI_LIMIT)
 
 
 def token_invalid() -> ApiError:

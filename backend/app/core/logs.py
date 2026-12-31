@@ -17,4 +17,6 @@ class DropQueryString(logging.Filter):
 def protect_logs() -> None:
     logging.getLogger("uvicorn.access").addFilter(DropQueryString())
     # httpx는 INFO에서 요청 주소를 통째로 남기는데, 거기에 서비스 키가 들어 있다.
-    logging.getLogger("httpx").setLevel(logging.WARNING)
+    # httpx2는 AI 패키지가 쓰는 같은 도구다.
+    for name in ("httpx", "httpx2"):
+        logging.getLogger(name).setLevel(logging.WARNING)
