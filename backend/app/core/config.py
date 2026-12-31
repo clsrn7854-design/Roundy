@@ -12,6 +12,8 @@ class Settings(BaseSettings):
 
     data_go_kr_service_key: str = ""
     kakao_rest_api_key: str = ""
+    juso_search_key: str = ""
+    juso_coord_key: str = ""
     anthropic_api_key: str = ""
     openai_api_key: str = ""
     llm_model: str = "claude-haiku-5-5"

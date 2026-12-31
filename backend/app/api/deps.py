@@ -36,7 +36,7 @@ async def limit_auth(request: Request) -> None:
 
 
 async def limit_search(request: Request) -> None:
-    """출발지 검색은 IP마다 1분에 60회."""
+    """출발지 검색, 주소 찾기, 장소 저장을 합쳐서 IP마다 1분에 60회."""
     await _limit(request, "search", SEARCH_LIMIT)
 
 

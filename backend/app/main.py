@@ -6,7 +6,16 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import DBAPIError
 
-from app.api import auth, conditions, courses, favorites, places, region, users
+from app.api import (
+    auth,
+    conditions,
+    courses,
+    favorites,
+    places,
+    region,
+    saved_places,
+    users,
+)
 from app.core.config import get_settings
 from app.core.errors import database_error, validation_error
 from app.core.logs import protect_logs
@@ -36,6 +45,7 @@ app.include_router(courses.router)
 app.include_router(favorites.router)
 app.include_router(auth.router)
 app.include_router(users.router)
+app.include_router(saved_places.router)
 app.add_exception_handler(RequestValidationError, validation_error)
 app.add_exception_handler(DBAPIError, database_error)
 
