@@ -245,6 +245,7 @@
       "place": "석촌호수",
       "kind": "loop",
       "laps": 2,
+      "direction": null,
       "distance_m": 4890,
       "elevation_gain_m": 4,
       "unverified_ratio": 0,
@@ -261,6 +262,7 @@
 ```
 
 - `path`는 **한 바퀴만** 담고 첫 점과 끝점이 입구다. `distance_m`와 `elevation_gain_m`은 모든 바퀴를 합친 값이다.
+- `direction`은 왕복 코스가 입구에서 어느 쪽으로 가는지이고(`n`, `ne`, `e`, `se`, `s`, `sw`, `w`, `nw`), 왕복이 아니면 `null`이다. 화면은 "성내천 왕복 · 북쪽"처럼 이름 뒤에 붙인다.
 - `toilets`는 지도 마커로 쓸 좌표이고 개수는 `toilet_count`와 같다. 코스에서 직선 100m 안만 센다.
 - `access_m`은 출발지에서 코스 입구까지 거리이고 `distance_m`에 넣지 않는다.
 - `reason`은 AI 없이 만든 기본 문구다. 화면은 이것을 먼저 보여주고 `/ai/explain` 결과가 오면 바꾼다. 코스 생성이 AI를 기다리지 않는다.
@@ -284,7 +286,7 @@
 
 ### GET /courses/{id}
 
-생성 응답에서 출발지마다 달라지는 `access_m`, `score`, `reason`을 빼고 지도에 그릴 정보를 더한다. 누구나 주소를 알면 볼 수 있다.
+생성 응답에서 출발지마다 달라지는 `access_m`, `score`, `reason`을 빼고 지나는 공원을 더한다. 누구나 주소를 알면 볼 수 있다. 규칙은 [course-detail.md](course-detail.md)에 있다.
 
 ```json
 {
@@ -292,21 +294,22 @@
   "place": "석촌호수",
   "kind": "loop",
   "laps": 2,
+  "direction": null,
   "distance_m": 4890,
   "elevation_gain_m": 4,
   "unverified_ratio": 0,
-  "toilet_count": 3,
+  "toilet_count": 1,
+  "toilets": [{"lat": 37.5101, "lng": 127.1041}],
   "path": {"type": "LineString", "coordinates": [[127.1028, 37.5096], [127.1041, 37.5101]]},
-  "toilets": [{"location": {"lat": 37.5101, "lng": 127.1041}, "name": null, "open_hours": null}],
-  "public_toilets": {"count": 5, "always_open_count": 5, "base_date": "2024-12-31"},
-  "parks": [{"name": "송파나루공원", "boundary": {"type": "MultiPolygon", "coordinates": []}}],
-  "sources": [{"name": "OpenStreetMap", "license": "ODbL", "url": "https://www.openstreetmap.org/copyright"}]
+  "parks": [{"name": "송파나루공원", "boundary": {"type": "MultiPolygon", "coordinates": []}}]
 }
 ```
 
-- `public_toilets`는 같은 장소의 공공데이터 화장실이다. 좌표가 없어 개수만 보여주고, 없으면 `null`이다.
+- 화장실은 생성할 때와 같은 계산으로 볼 때마다 센다.
+- `parks`는 코스가 50m 넘게 지나는 1만㎡ 이상 공원이고 많이 지나는 순서다. 이름이 없으면 `name`이 `null`이다.
 - **예상 시간은 화면에서 계산한다**: `distance_m / 1000 × 페이스`. 로그인하지 않았으면 390초/km를 쓴다.
-- 삭제된 코스(즐겨찾기 없이 7일)는 404다.
+- 데이터 출처는 코스마다 같아서 응답에 넣지 않고 화면에 적는다.
+- 없거나 지워졌거나(즐겨찾기 없이 7일) 다른 지역의 코스면 404 `NOT_FOUND`, 번호가 UUID 모양이 아니면 422다.
 
 ## AI
 
@@ -352,7 +355,7 @@ AI가 실패해도 200이다. 거리가 2~10을 벗어나면 값을 고치지 �
 {"course_id": "7b0c1f0e-4d2a-4c55-9a53-0d1f3f1f6c11", "name": "아침 호수 두 바퀴"}
 ```
 
-`name`은 1~30자. 응답 201:
+`name`은 앞뒤 빈칸을 빼고 1~30자이고 줄바꿈 같은 제어 문자는 422다. 응답 201:
 
 ```json
 {
@@ -364,16 +367,18 @@ AI가 실패해도 200이다. 거리가 2~10을 벗어나면 값을 고치지 �
     "place": "석촌호수",
     "kind": "loop",
     "laps": 2,
+    "direction": null,
     "distance_m": 4890,
-    "elevation_gain_m": 4,
-    "start": {"lat": 37.5096, "lng": 127.1028}
+    "elevation_gain_m": 4
   }
 }
 ```
 
+없는 코스는 404 `NOT_FOUND`, 이미 저장한 코스는 409 `ALREADY_FAVORITE`이다.
+
 ### GET /favorites, DELETE /favorites/{id}
 
-목록은 `{"items": [...]}`에 위 모양을 최근 저장한 순서로 담는다. 삭제는 204다. 러닝 지수는 코스마다 부르지 않고 화면 위에 `/conditions`를 한 번 불러 보여준다(FR-F2). 송파구 안에서는 날씨 차이가 작다고 본다.
+목록은 `{"items": [...]}`에 위 모양을 최근 저장한 순서로 담는다. 삭제는 204이고, 없거나 다른 회원의 것이면 둘 다 404다. 러닝 지수는 코스마다 부르지 않고 화면 위에 `/conditions`를 한 번 불러 보여준다(FR-F2). 송파구 안에서는 날씨 차이가 작다고 본다.
 
 ## 추적표
 
@@ -390,7 +395,7 @@ P0 요구사항이 어느 API, 테이블, 테스트로 이어지는지 적는다
 | FR-C8 | /users/me/places, /addresses/search | saved_places | test_saved_places |
 | FR-D1, D2, D4 | /ai/parse | llm_logs | test_ai |
 | FR-D3 | /ai/explain | courses, toilets, llm_logs | test_ai |
-| FR-E1, E2, E4 | /courses/{id} | courses, parks, toilets | test_courses |
+| FR-E1, E2, E4 | /courses/{id} | courses, parks, toilets | test_course_detail |
 | FR-F1, F2, F3 | /favorites | favorites, courses | test_favorites |
 | FR-G1, G2, G3, G4 | 없음 (적재 스크립트와 내부 모듈) | road_nodes, road_edges, parks, toilets | test_load_data |
 

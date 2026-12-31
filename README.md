@@ -26,7 +26,7 @@ MVP가 답해야 할 질문은 세 가지입니다.
 - **오늘의 러닝 컨디션**: 날씨와 미세먼지를 0~100점 러닝 지수로 보여주고, 위험한 날에는 실내 운동을 권장
 - **순환 코스 추천**: 출발지와 거리를 정하면 가까운 강변·공원 안에서 도는 코스를 최대 3개 생성. 평지와 화장실 조건 선택
 - **자연어 검색**: "퇴근 후 5km 평지 화장실 있는 곳"을 검색 조건으로 변환하고, 실제 데이터로만 추천 이유를 설명
-- **코스 상세와 저장**: 지도 경로, 거리, 고도차, 예상 시간, 데이터 출처, 즐겨찾기
+- **코스 상세와 저장**: 지도 경로, 거리, 오르막, 예상 시간, 데이터 출처, 즐겨찾기
 - **자주 쓰는 출발지**: 집, 회사 같은 장소를 저장해 한 번에 선택
 
 코스 검색과 추천은 로그인 없이 쓸 수 있고, 저장 기능만 로그인이 필요합니다.
@@ -127,7 +127,7 @@ docker compose exec backend python /data/measure_courses.py
 | 데이터 | 출처 | 용도 |
 |---|---|---|
 | 보행로 네트워크 | [OpenStreetMap](https://www.openstreetmap.org/) | 순환 코스 생성용 길 그래프 |
-| 고도 | Copernicus DEM (30m) | 고도차, 평지 판별 |
+| 고도 | Copernicus DEM (30m) | 오르막, 평지 판별 |
 | 공원 | 공공데이터포털 전국도시공원정보표준데이터 | 공원 위치, 공원 길 판별 |
 | 공중화장실 | OpenStreetMap(위치), 행정안전부 공중화장실정보 조회서비스(이름, 개방 시간) | 코스 주변 편의시설 |
 | 날씨, 기상특보 | 기상청 단기예보·초단기실황·기상특보 API | 러닝 지수 |
@@ -137,6 +137,7 @@ docker compose exec backend python /data/measure_courses.py
 | 도로명주소 | 행정안전부 도로명주소 API | 저장된 장소(집, 회사)의 주소와 좌표 |
 
 - 지도 데이터 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 라이선스
+- 고도 데이터: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Copernicus 프로그램을 맡은 기관은 Copernicus WorldDEM-30의 이용에 대해 어떤 책임도 지지 않습니다.
 - 공공데이터의 이용허락범위(공공누리 유형)는 API를 신청할 때 확인해 이 표에 추가합니다.
 - 합성 데이터는 사용하지 않습니다.
 
