@@ -4,7 +4,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api import conditions
 from app.core.config import get_settings
+from app.core.logs import protect_logs
 from app.db.connections import Connections
 
 HEALTH_TIMEOUT_SEC = 3
@@ -19,7 +21,10 @@ async def lifespan(app: FastAPI):
     await conns.close()
 
 
+protect_logs()
+
 app = FastAPI(title="Roundy API", lifespan=lifespan)
+app.include_router(conditions.router)
 
 app.add_middleware(
     CORSMiddleware,

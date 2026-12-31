@@ -189,7 +189,7 @@
 
 | 항목 | 값 |
 |---|---|
-| `index.status` | `scored` 점수 있음, `indoor` 실내 운동 권장, `unavailable` 기온과 대기질이 모두 없음. 뒤의 둘은 `score`와 `grade`가 `null` |
+| `index.status` | `scored` 점수 있음, `indoor` 실내 운동 권장, `unavailable` 비나 눈이 오는지 모르거나 기온과 대기질이 모두 없음. 뒤의 둘은 `score`와 `grade`가 `null` |
 | `index.grade` | `good` 좋음(80점 이상), `normal` 보통(60 이상 80 미만), `caution` 주의(40 이상 60 미만), `poor` 나쁨(40 미만) |
 | `index.reasons` | `indoor`일 때 이유. `rain`, `snow`, `air_very_bad`, `heat_alert`, `cold_alert` |
 | `precipitation` | `none`, `rain`, `snow`, `rain_snow` |
