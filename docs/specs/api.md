@@ -38,7 +38,7 @@
 | 503 | `EXTERNAL_UNAVAILABLE` | 장소·주소 검색 서비스를 쓸 수 없음 |
 | 503 | `COURSES_UNAVAILABLE` | 10초 안에 코스를 만들지 못함 |
 
-**요청 횟수 제한 (초안, IP마다 1분)**: 코스 생성 10회, AI 10회, 가입·로그인·탈퇴 합쳐서 10회, 장소·주소 검색 60회.
+**요청 횟수 제한 (초안, IP마다 1분)**: 코스 생성 10회, 문장으로 찾기 10회, 추천 이유 10회, 가입·로그인·탈퇴 합쳐서 10회, 장소·주소 검색 60회.
 
 ## 목록
 
@@ -321,7 +321,7 @@
 {"text": "퇴근 후 5km 평지 화장실"}
 ```
 
-`text`는 1~200자. 문장에 없는 조건은 `null`로 보내고, 화면은 이미 고른 값을 그대로 둔다.
+`text`는 앞뒤 빈칸을 빼고 1~200자. 규칙은 [ai.md](ai.md)에 있다. 문장에 없는 조건은 `null`로 보내고, 화면은 이미 고른 값을 그대로 둔다.
 
 ```json
 {"status": "ok", "conditions": {"distance_km": 5, "flat": true, "toilet": true}}
@@ -329,11 +329,11 @@
 
 | status | 뜻 | 화면 |
 |---|---|---|
-| `ok` | 변환됨 | 조건 태그로 보여주고 고칠 수 있게 함 |
+| `ok` | 변환됨 | 거리와 조건 버튼을 바꾸고 고칠 수 있게 함 |
 | `not_understood` | 조건을 찾지 못함. `conditions`는 `null` | 예시 문장을 보여줌 |
-| `unavailable` | AI를 쓸 수 없음. `conditions`는 `null` | 조건 필터를 보여줌 |
+| `unavailable` | AI를 쓸 수 없음. `conditions`는 `null` | 직접 고르라고 알림 |
 
-AI가 실패해도 200이다. 거리가 2~10을 벗어나면 값을 고치지 않고 `not_understood`로 보낸다. 장소와 시간대("석촌호수에서", "퇴근 후")는 MVP에서 쓰지 않는다.
+AI가 실패해도 200이다. 거리는 소수 첫째 자리로 반올림하고, 2~10을 벗어나면 값을 고치지 않고 `not_understood`로 보낸다. 장소와 시간대("석촌호수에서", "퇴근 후")는 MVP에서 쓰지 않는다.
 
 ### POST /ai/explain
 
@@ -341,13 +341,13 @@ AI가 실패해도 200이다. 거리가 2~10을 벗어나면 값을 고치지 �
 {"course_ids": ["7b0c1f0e-4d2a-4c55-9a53-0d1f3f1f6c11"], "conditions": {"distance_km": 5, "flat": true, "toilet": true}}
 ```
 
-코스는 1~3개. AI는 한 번만 호출한다. 근거 숫자는 화면이 보낸 값이 아니라 DB에서 읽는다.
+코스는 서로 다른 1~3개. AI는 한 번만 호출한다. 근거 숫자는 화면이 보낸 값이 아니라 DB에서 읽는다.
 
 ```json
 {"items": [{"course_id": "7b0c1f0e-4d2a-4c55-9a53-0d1f3f1f6c11", "reason": "오르막이 거의 없고 가까운 화장실이 3곳 있어요."}]}
 ```
 
-숫자가 데이터와 맞지 않거나 AI가 실패한 코스는 `items`에서 뺀다. 화면은 기본 문구를 그대로 둔다.
+글이 데이터와 맞지 않거나 없는 코스는 `items`에서 뺀다. AI가 실패해도 200이고 `items`가 빈 목록이다. 화면은 기본 문구를 그대로 둔다.
 
 ## 즐겨찾기
 
@@ -395,8 +395,8 @@ P0 요구사항이 어느 API, 테이블, 테스트로 이어지는지 적는다
 | FR-C1 | /places/search | 저장 안 함 | test_places |
 | FR-C2, C3, C4, C5, C7, C10, C11 | /courses/generate | road_nodes, road_edges, parks, toilets, courses, generation_logs | test_courses_api, test_courses, test_course_search, test_course_math |
 | FR-C8 | /users/me/places, /addresses/search | saved_places | test_saved_places |
-| FR-D1, D2, D4 | /ai/parse | llm_logs | test_ai |
-| FR-D3 | /ai/explain | courses, toilets, llm_logs | test_ai |
+| FR-D1, D2, D4 | /ai/parse | llm_logs | test_ai, test_sentence, test_llm |
+| FR-D3 | /ai/explain | courses, parks, toilets, llm_logs | test_ai_explain, test_reasons, test_llm |
 | FR-E1, E2, E4 | /courses/{id} | courses, parks, toilets | test_course_detail |
 | FR-F1, F2, F3 | /favorites | favorites, courses | test_favorites |
 | FR-G1, G2, G3, G4 | 없음 (적재 스크립트와 내부 모듈) | road_nodes, road_edges, parks, toilets | test_load_data |
