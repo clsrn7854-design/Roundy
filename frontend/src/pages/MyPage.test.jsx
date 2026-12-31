@@ -14,7 +14,9 @@ const save = () => button('선호 조건 저장')
 // disabled로 막으면 키보드로 누른 사람의 커서가 사라져서 aria-disabled를 쓴다.
 const blocked = () => !save().disabled && save().getAttribute('aria-disabled') === 'true'
 // 성공 안내 영역은 늘 있고, 저장하면 글만 바뀐다.
-const status = () => screen.getByRole('status').textContent
+const statusRegion = () =>
+  within(screen.getByRole('region', { name: '선호 조건' })).getByRole('status')
+const status = () => statusRegion().textContent
 const saved = () => waitFor(() => expect(status()).toBe('저장했어요.'))
 
 beforeEach(() => logIn())
@@ -134,7 +136,7 @@ describe('내 정보', () => {
 
   test('아직 없는 기능은 보여주지 않는다', async () => {
     await open()
-    expect(document.body.textContent).not.toMatch(/즐겨찾기|저장된 장소|준비 중/)
+    expect(document.body.textContent).not.toMatch(/저장된 장소|준비 중/)
   })
 
   test('로그아웃하면 토큰이 지워지고 지도로 간다', async () => {
@@ -143,6 +145,31 @@ describe('내 정보', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/'))
     expect(getSession()).toBeNull()
     expect(localStorage.length).toBe(0)
+  })
+})
+
+describe('지도에서 고친 조건', () => {
+  const edited = () => sessionStorage.getItem('roundy.conditions')
+
+  test('로그아웃하면 지운다', async () => {
+    sessionStorage.setItem('roundy.conditions', '{}')
+    await open()
+    await userEvent.click(button('로그아웃'))
+    expect(edited()).toBeNull()
+  })
+
+  test('선호 조건을 저장하면 지우고, 저장하지 못하면 남긴다', async () => {
+    sessionStorage.setItem('roundy.conditions', '{}')
+    let reply = failure(500, 'INTERNAL_ERROR')
+    await open({}, { [SAVE]: () => reply })
+    await userEvent.click(button('10km'))
+    await userEvent.click(save())
+    await screen.findByRole('alert')
+    expect(edited()).toBe('{}')
+    reply = { body: { ...ME.preferences, distance_km: 10 } }
+    await userEvent.click(save())
+    await saved()
+    expect(edited()).toBeNull()
   })
 })
 
@@ -161,12 +188,12 @@ describe('선호 조건 저장', () => {
   // 영역이 글과 함께 새로 생기면 화면 낭독기가 읽지 않을 수 있다.
   test('저장했다는 안내가 들어갈 영역은 저장하기 전부터 있다', async () => {
     await open()
-    const region = screen.queryByRole('status')
-    expect(region?.textContent).toBe('')
+    const region = statusRegion()
+    expect(region.textContent).toBe('')
     await userEvent.click(button('3km'))
     await userEvent.click(save())
     await waitFor(() => expect(region.textContent).toBe('저장했어요.'))
-    expect(screen.getByRole('status')).toBe(region)
+    expect(statusRegion()).toBe(region)
   })
 
   // 혼자 있는 버튼이라 색만으로는 켜졌는지 알기 어렵다.

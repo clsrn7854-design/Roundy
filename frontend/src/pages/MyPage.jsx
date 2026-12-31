@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { FormMessage } from '../components/fields.jsx'
 import { Page } from '../components/Page.jsx'
 import { request } from '../lib/api.js'
+import { clearConditions } from '../lib/courseConditions.js'
 import { endSession, useSession } from '../lib/session.js'
+import { Favorites } from './Favorites.jsx'
 import { PreferencesForm } from './PreferencesForm.jsx'
 import { WithdrawDialog } from './WithdrawDialog.jsx'
 import './MyPage.css'
@@ -71,6 +73,16 @@ function Account() {
   }
   if (!me) return <p>불러오는 중…</p>
 
+  function logOut() {
+    clearConditions()
+    endSession('logout')
+  }
+
+  function onSaved(preferences) {
+    clearConditions()
+    setMe((now) => ({ ...now, preferences }))
+  }
+
   return (
     <>
       <div className="cards">
@@ -81,18 +93,17 @@ function Account() {
             </h2>
             <p>{me.email}</p>
           </div>
-          <button className="button" type="button" onClick={() => endSession('logout')}>
+          <button className="button" type="button" onClick={logOut}>
             로그아웃
           </button>
         </section>
 
-        <section className="card">
-          <h2>선호 조건</h2>
+        <Favorites />
+
+        <section className="card" aria-labelledby="preferences">
+          <h2 id="preferences">선호 조건</h2>
           <p>코스를 찾을 때 처음 값으로 써요.</p>
-          <PreferencesForm
-            preferences={me.preferences}
-            onSaved={(preferences) => setMe((now) => ({ ...now, preferences }))}
-          />
+          <PreferencesForm preferences={me.preferences} onSaved={onSaved} />
         </section>
       </div>
       <button className="withdraw" type="button" onClick={() => setWithdrawing(true)}>

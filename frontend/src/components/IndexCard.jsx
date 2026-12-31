@@ -20,23 +20,28 @@ import './IndexCard.css'
 const LOADING = '러닝 지수를 불러오고 있어요…'
 const FAILED = '러닝 지수를 불러오지 못했어요'
 
-/** 출발지의 러닝 지수. 모바일은 한 줄 요약을 눌러 펼치고, PC는 늘 펼친다(IndexCard.css). */
-export function IndexCard({ location }) {
+/**
+ * 출발지의 러닝 지수. 모바일은 한 줄 요약을 눌러 펼치고, PC는 늘 펼친다(IndexCard.css).
+ * compact면 PC도 한 줄로 시작한다.
+ */
+export function IndexCard({ location, compact = false }) {
   const titleId = useId()
   const detailId = useId()
   const title = useRef(null)
-  const [open, setOpen] = useState(false)
+  // compact가 바뀌면 다시 접는다. 펼친 카드가 새로 그린 코스를 가리지 않게 한다.
+  const [opened, setOpened] = useState(null)
+  const open = opened === compact
   const { data, error, loading, receivedAt, reload } = useConditions(location)
   const summary = data ? summaryText(data) : error ? FAILED : LOADING
 
   return (
-    <section className="index" aria-labelledby={titleId}>
+    <section className={`index${compact ? ' index-compact' : ''}`} aria-labelledby={titleId}>
       <button
         type="button"
         className="index-summary"
         aria-expanded={open}
         aria-controls={detailId}
-        onClick={() => setOpen(!open)}
+        onClick={() => setOpened(open ? null : compact)}
       >
         {data?.index.status === 'scored' && (
           <span className={`index-dot index-${data.index.grade}`} aria-hidden="true" />

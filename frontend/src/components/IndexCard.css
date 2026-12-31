@@ -207,13 +207,28 @@
     max-height: calc(100% - 64px);
   }
 
-  .index-summary {
+  .index:not(.index-compact) .index-summary {
     display: none;
   }
 
-  .index-detail {
+  .index:not(.index-compact) .index-detail,
+  .index-open {
     display: flex;
+  }
+
+  .index-detail {
     padding: 20px;
     border-radius: 20px;
+  }
+
+  /* 코스를 볼 때는 한 줄로 줄이고, 누르면 그 아래로 펼친다. */
+  .index-compact {
+    gap: 8px;
+  }
+
+  .index-compact .index-summary {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
   }
 }

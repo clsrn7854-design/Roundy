@@ -1,0 +1,55 @@
+.favorites {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.favorites p {
+  margin: 0;
+}
+
+.favorite-index {
+  padding: 10px 14px;
+  font-size: 0.9375rem;
+  background: var(--lime-light);
+  border-radius: 12px;
+}
+
+.favorite-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.favorite-list li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.favorite-list li > div {
+  min-width: 0;
+  font-size: 0.875rem;
+  color: var(--text-sub);
+}
+
+.favorite-name {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.favorite-list .button {
+  flex: none;
+  min-height: 44px;
+}
+
+/* "오르막"과 숫자가 두 줄로 갈라지지 않게 한다. */
+.favorite-list span {
+  white-space: nowrap;
+}

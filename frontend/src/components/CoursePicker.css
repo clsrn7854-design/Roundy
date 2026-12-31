@@ -1,0 +1,51 @@
+/* 모바일은 지도 아래의 판, PC는 머리글 안의 한 줄. 어디에 놓을지는 MapPage가 정한다. */
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.picker h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+@media (min-width: 768px) {
+  .picker {
+    flex-flow: row wrap;
+    gap: 8px;
+    align-items: center;
+    /* 칸이 늘어 두 줄이 돼도 로그인 링크는 옆에 남는다. */
+    max-width: calc(100% - 90px);
+    padding: 0;
+    border: 0;
+  }
+
+  .picker h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* 머리글에서는 칸 이름을 칸 왼쪽에 두어 한 줄을 지킨다. */
+  .picker .field {
+    flex-flow: row wrap;
+    align-items: center;
+  }
+
+  .picker .field-row input {
+    width: 5rem;
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+
+  .picker .button {
+    min-height: 44px;
+    padding: 8px 18px;
+  }
+}

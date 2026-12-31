@@ -25,9 +25,10 @@ export function RequireLogin() {
   }
 }
 
-/** 로그인과 가입 화면. 로그인되면 보던 화면으로 보낸다. */
+/** 로그인과 가입 화면. 로그인되면 보던 화면으로 보내고, 맡겨 둔 방문 기록(fromState)도 돌려준다. */
 export function GuestOnly() {
   const session = useSession()
   const { state } = useLocation()
-  return session ? <Navigate to={state?.from ?? '/'} replace /> : <Outlet />
+  if (!session) return <Outlet />
+  return <Navigate to={state?.from ?? '/'} state={state?.fromState} replace />
 }

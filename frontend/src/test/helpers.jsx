@@ -61,6 +61,132 @@ export const CONDITIONS = {
   missing: [],
 }
 
+/** 점수순 코스 세 개. 1위는 3바퀴, 2위는 확인이 필요한 길이 있고, 3위는 화장실이 없다. */
+export const COURSES = [
+  {
+    id: 'lake',
+    place: '석촌호수',
+    kind: 'loop',
+    laps: 3,
+    direction: null,
+    distance_m: 5000,
+    elevation_gain_m: 19,
+    unverified_ratio: 0,
+    toilet_count: 2,
+    toilets: [
+      { lat: 37.5101, lng: 127.1041 },
+      { lat: 37.5108, lng: 127.1062 },
+    ],
+    access_m: 12,
+    score: 71.5,
+    reason: '석촌호수에서 세 바퀴 도는 5.0km 코스예요. 오르막이 거의 없어요.',
+    path: {
+      type: 'LineString',
+      coordinates: [
+        [127.103, 37.5096],
+        [127.105, 37.512],
+        [127.107, 37.51],
+        [127.103, 37.5096],
+      ],
+    },
+  },
+  {
+    id: 'river',
+    place: '한강',
+    kind: 'out_and_back',
+    laps: 1,
+    direction: 'w',
+    distance_m: 5040,
+    elevation_gain_m: 9,
+    unverified_ratio: 0.15,
+    toilet_count: 1,
+    toilets: [{ lat: 37.5205, lng: 127.0801 }],
+    access_m: 1412,
+    score: 69,
+    reason: '한강에서 2.5km를 갔다가 돌아오는 5.0km 코스예요. 오르막이 거의 없어요.',
+    path: {
+      type: 'LineString',
+      coordinates: [
+        [127.095, 37.52],
+        [127.08, 37.521],
+        [127.075, 37.519],
+        [127.08, 37.521],
+        [127.095, 37.52],
+      ],
+    },
+  },
+  {
+    id: 'stream',
+    place: '성내천',
+    kind: 'loop',
+    laps: 1,
+    direction: null,
+    distance_m: 4830,
+    elevation_gain_m: 10,
+    unverified_ratio: 0.004,
+    toilet_count: 0,
+    toilets: [],
+    access_m: 934,
+    score: 63.7,
+    reason: '성내천에서 한 바퀴 도는 4.8km 코스예요. 오르막이 거의 없어요.',
+    path: {
+      type: 'LineString',
+      coordinates: [
+        [127.11, 37.518],
+        [127.12, 37.52],
+        [127.13, 37.519],
+        [127.11, 37.518],
+      ],
+    },
+  },
+]
+
+const park = (name, west, south) => ({
+  name,
+  boundary: {
+    type: 'MultiPolygon',
+    coordinates: [
+      [
+        [
+          [west, south],
+          [west + 0.005, south],
+          [west + 0.005, south + 0.005],
+          [west, south],
+        ],
+      ],
+    ],
+  },
+})
+
+const PARKS = [
+  [park('송파나루공원', 127.1, 37.508), park('아시아공원', 127.07, 37.51)],
+  [],
+  [park(null, 127.11, 37.516)],
+]
+
+/** 위의 코스를 GET /courses/{id}로 받은 것. 출발지마다 다른 값이 없고 공원이 있다. */
+export const DETAILS = COURSES.map(({ access_m: _a, score: _s, reason: _r, ...course }, i) => ({
+  ...course,
+  parks: PARKS[i],
+}))
+
+/** GET /favorites의 한 줄. */
+export const favorite = (course, part) => ({
+  id: 7,
+  name: '아침 호수 두 바퀴',
+  created_at: '2026-12-28T20:10:00+09:00',
+  course: {
+    id: course.id,
+    place: course.place,
+    kind: course.kind,
+    laps: course.laps,
+    direction: course.direction,
+    distance_m: course.distance_m,
+    elevation_gain_m: course.elevation_gain_m,
+  },
+  ...part,
+})
+
 export function logIn(token = 'token-a') {
   startSession({ ...TOKEN, access_token: token })
 }
@@ -77,11 +203,15 @@ export function deferred() {
 /**
  * fetch를 가짜로 바꾸고, 보낸 요청 목록을 돌려준다.
  * replies는 { 'POST /auth/login': { status, body, headers } } 또는 요청을 받아 답을 돌려주는 함수.
- * 지도 화면이 늘 부르는 두 요청은 정하지 않아도 답하고, 그때는 목록에 넣지 않는다.
+ * 화면이 늘 부르는 요청은 정하지 않아도 답하고, 그때는 목록에 넣지 않는다.
  */
 export function fakeApi(replies = {}) {
   const calls = []
-  const defaults = { 'GET /region': { body: REGION }, 'GET /conditions': { body: CONDITIONS } }
+  const defaults = {
+    'GET /region': { body: REGION },
+    'GET /conditions': { body: CONDITIONS },
+    'GET /favorites': { body: { items: [] } },
+  }
   vi.stubGlobal('fetch', async (url, { method = 'GET', headers = {}, body } = {}) => {
     const { pathname, search } = new URL(url)
     const name = `${method} ${pathname}`
@@ -108,16 +238,27 @@ export function failure(status, code, message = '서버가 준 문장', headers)
   return { status, body: { detail: { code, message } }, headers }
 }
 
-/** 카카오맵을 가짜로 바꾼다. 지도를 누르거나 핀을 끌 수 있고, 만든 지도와 핀, 선을 볼 수 있다. */
+/**
+ * 카카오맵을 가짜로 바꾼다. 지도를 누르거나 핀을 끌 수 있고, 만든 지도와 핀, 선을 볼 수 있다.
+ * lines는 만든 선 전부, shown은 지금 지도에 있는 선과 표시다.
+ */
 export function fakeKakao() {
   const handlers = new Map()
   const fake = { map: null, marker: null, lines: [] }
+  const drawn = new Set()
   const point = ({ lat, lng }) => ({ getLat: () => lat, getLng: () => lng })
   const plain = (latLng) => ({ lat: latLng.getLat(), lng: latLng.getLng() })
   class FakeMap {
-    constructor(box, { center }) {
+    constructor(box, { center, level }) {
       fake.map = this
       this.setCenter(center)
+      this.setLevel(level)
+    }
+    setLevel(level) {
+      this.level = level
+    }
+    setBounds({ points }, ...padding) {
+      this.bounds = { points, padding }
     }
     setCenter(center) {
       this.center = plain(center)
@@ -125,12 +266,19 @@ export function fakeKakao() {
     getCenter() {
       return point(this.center)
     }
-    relayout() {}
+    /** 카카오맵은 왼쪽 위를 기준으로 남아서 가운데가 밀리고, 부르는 즉시 idle을 알린다. */
+    relayout() {
+      fake.pan({ lat: this.center.lat + 0.01, lng: this.center.lng + 0.01 })
+    }
   }
   class Marker {
-    constructor({ position }) {
+    constructor({ position, draggable }) {
       fake.marker = this
       this.setPosition(position)
+      this.setDraggable(draggable)
+    }
+    setDraggable(draggable) {
+      this.draggable = draggable
     }
     setPosition(position) {
       this.position = plain(position)
@@ -139,9 +287,45 @@ export function fakeKakao() {
       return point(this.position)
     }
   }
-  class Polyline {
-    constructor({ path }) {
-      fake.lines.push(path.map(plain))
+  class Drawing {
+    constructor({ map }) {
+      this.setMap(map)
+    }
+    setMap(map) {
+      if (map) drawn.add(this)
+      else drawn.delete(this)
+    }
+  }
+  class Polyline extends Drawing {
+    constructor({ path, strokeStyle, ...options }) {
+      super(options)
+      this.path = path.map(plain)
+      this.style = strokeStyle
+      this.options = options
+      fake.lines.push(this.path)
+    }
+  }
+  Polyline.prototype.setOptions = function (options) {
+    Object.assign(this.options, options)
+  }
+  class Polygon extends Drawing {
+    constructor({ path, ...options }) {
+      super(options)
+      this.rings = path.map((ring) => ring.map(plain))
+      this.options = options
+    }
+  }
+  class CustomOverlay extends Drawing {
+    constructor({ position, content, ...options }) {
+      super(options)
+      this.position = plain(position)
+      this.content = content
+    }
+  }
+  class LatLngBounds {
+    points = []
+    extend(latLng) {
+      this.points.push(plain(latLng))
     }
   }
   class LatLng {
@@ -154,6 +338,9 @@ export function fakeKakao() {
     Map: FakeMap,
     Marker,
     Polyline,
+    Polygon,
+    CustomOverlay,
+    LatLngBounds,
     event: {
       addListener: (target, type, handler) => handlers.set(`${type}:${target === fake.map}`, handler),
     },
@@ -164,6 +351,22 @@ export function fakeKakao() {
   fake.pan = (location) => {
     fake.map.center = location
     handlers.get('idle:true')?.()
+  }
+  /** 지도 상자의 크기가 바뀐 것. */
+  fake.resize = (width) =>
+    act(() => {
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width)
+      for (const observer of ResizeObserver.all) observer.notify()
+    })
+  fake.shown = () => {
+    const all = [...drawn]
+    return {
+      lines: all.filter((one) => one instanceof Polyline),
+      areas: all.filter((one) => one instanceof Polygon),
+      marks: all
+        .filter((one) => one instanceof CustomOverlay)
+        .map(({ content, position }) => ({ text: content.textContent, content, position })),
+    }
   }
   fake.drag = (location) =>
     act(() => {

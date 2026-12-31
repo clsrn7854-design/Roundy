@@ -16,7 +16,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function request(path, { method = 'GET', body } = {}) {
+export async function request(path, { method = 'GET', body, timeoutMs = TIMEOUT_MS } = {}) {
   const token = getSession()?.token
   const headers = {}
   if (token) headers.Authorization = `Bearer ${token}`
@@ -29,7 +29,7 @@ export async function request(path, { method = 'GET', body } = {}) {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     })
     data = response.status === 204 ? null : await response.json()
   } catch {

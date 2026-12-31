@@ -134,7 +134,7 @@ describe('출발지', () => {
     // 카카오맵은 크기가 바뀌면 왼쪽 위를 기준으로 남아서 가운데가 달라지고, 그 신호를 먼저 보낸다.
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(812)
     kakao.pan(PARK)
-    act(() => window.dispatchEvent(new Event('resize')))
+    kakao.resize(812)
     expect(kakao.map.center).toEqual(MARKET)
   })
 

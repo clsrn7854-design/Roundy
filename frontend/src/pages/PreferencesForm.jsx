@@ -1,18 +1,16 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { Choice, Toggle } from '../components/choices.jsx'
 import { FormMessage, StatusMessage, SubmitButton, TextField } from '../components/fields.jsx'
 import { request } from '../lib/api.js'
-import { DISTANCE_RULE, PACE_RULE, parseDistance, parsePace } from '../lib/rules.js'
+import { CUSTOM, joinDistance, PRESETS, splitDistance } from '../lib/courseConditions.js'
+import { DISTANCE_RULE, PACE_RULE, parsePace } from '../lib/rules.js'
 
-const PRESETS = [3, 5, 10]
 const NONE = 'none'
-const CUSTOM = 'custom'
 
 /** 저장된 값을 화면에서 고친 모양으로 바꾼다. */
 function toDraft({ distance_km: distance, flat, pace_sec_per_km: pace }) {
-  const custom = distance !== null && !PRESETS.includes(distance)
   return {
-    choice: custom ? CUSTOM : (distance ?? NONE),
-    customDistance: custom ? String(distance) : '',
+    ...(distance === null ? { choice: NONE, customDistance: '' } : splitDistance(distance)),
     flat,
     minutes: String(Math.floor(pace / 60)),
     seconds: String(pace % 60),
@@ -21,31 +19,11 @@ function toDraft({ distance_km: distance, flat, pace_sec_per_km: pace }) {
 
 /** 화면에서 고친 값을 서버에 보낼 모양으로 바꾼다. 규칙에 맞지 않는 항목은 undefined다. */
 function toPreferences({ choice, customDistance, flat, minutes, seconds }) {
-  let distance = choice
-  if (choice === NONE) distance = null
-  if (choice === CUSTOM) distance = parseDistance(customDistance) ?? undefined
   return {
-    distance_km: distance,
+    distance_km: choice === NONE ? null : (joinDistance({ choice, customDistance }) ?? undefined),
     flat,
     pace_sec_per_km: parsePace(minutes, seconds) ?? undefined,
   }
-}
-
-function Choice({ pressed, onClick, children }) {
-  return (
-    <button type="button" className="choice" aria-pressed={pressed} onClick={onClick}>
-      {children}
-    </button>
-  )
-}
-
-/** 켜고 끄는 버튼에 쓴다. 켜졌는지는 aria-pressed가 알리므로 화면 낭독기에는 숨긴다. */
-function CheckMark() {
-  return (
-    <svg className="choice-check" aria-hidden="true" viewBox="0 0 24 24">
-      <path d="M5 12.5l4.5 4.5L19 7.5" />
-    </svg>
-  )
 }
 
 function Group({ label, children }) {
@@ -166,10 +144,9 @@ export function PreferencesForm({ preferences, onSaved }) {
 
       <Group label="길">
         <div className="choices">
-          <Choice pressed={draft.flat} onClick={() => change('flat', { flat: !draft.flat })}>
-            {draft.flat && <CheckMark />}
+          <Toggle on={draft.flat} onClick={() => change('flat', { flat: !draft.flat })}>
             평지 위주
-          </Choice>
+          </Toggle>
         </div>
       </Group>
 

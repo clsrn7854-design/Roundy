@@ -32,3 +32,54 @@
   background: var(--bg);
   border-top-left-radius: 8px;
 }
+
+/* 지도 위의 표시. 지도 좌표가 표시의 가운데에 온다. */
+.map-mark span {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 2px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  background: var(--green);
+  border: 2px solid var(--bg);
+  border-radius: 14px;
+}
+
+button.map-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.map-mark-other span {
+  background: var(--course-other);
+}
+
+.map-mark-toilet span {
+  min-width: 22px;
+  height: 22px;
+  font-size: 0.625rem;
+  background: var(--toilet);
+  border-width: 1px;
+  border-radius: 5px;
+}
+
+.map-mark-entrance span {
+  height: 24px;
+  padding: 0 6px;
+  font-size: 0.75rem;
+  color: var(--green-dark);
+  background: var(--bg);
+  border: 2px solid var(--green);
+}

@@ -108,6 +108,15 @@ test('보내는 동안에는 닫을 수 없고, 끝나면 지도에서 안내를
   expect(calls).toMatchObject([{ method: 'POST', body: { password: 'password-1' } }])
 })
 
+test('탈퇴하면 지도에서 고친 조건도 지운다', async () => {
+  sessionStorage.setItem('roundy.conditions', '{}')
+  await open()
+  await userEvent.type(password(), 'password-1')
+  await userEvent.click(button('탈퇴하기'))
+  await waitFor(() => expect(getSession()).toBeNull())
+  expect(sessionStorage.getItem('roundy.conditions')).toBeNull()
+})
+
 test('너무 긴 비밀번호도 틀린 비밀번호로 알린다', async () => {
   await open({ status: 422, body: { detail: [{ loc: ['body', 'password'] }] } })
   await userEvent.type(password(), 'password-1')

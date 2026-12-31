@@ -97,6 +97,13 @@ describe('실패', () => {
   })
 })
 
+test('오래 걸리는 요청은 기다리는 시간을 따로 정한다', async () => {
+  const timeout = vi.spyOn(AbortSignal, 'timeout')
+  fakeApi({ 'GET /users/me': { body: {} } })
+  await request('/users/me', { timeoutMs: 15_000 })
+  expect(timeout).toHaveBeenCalledWith(15_000)
+})
+
 describe('로그인 만료', () => {
   test('TOKEN_INVALID면 로그인을 끝낸다', async () => {
     logIn()

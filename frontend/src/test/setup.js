@@ -21,6 +21,29 @@ HTMLDialogElement.prototype.close = function close() {
   queueMicrotask(() => this.dispatchEvent(new Event('close')))
 }
 
+// jsdom은 화면을 배치하지 않아서 넘길 수 있는 상자도, 크기가 바뀌는 상자도 없다.
+// 크기가 바뀐 것은 helpers.jsx의 fakeKakao().resize가 알린다.
+Element.prototype.scrollTo = () => {}
+globalThis.ResizeObserver = class {
+  static all = new Set()
+  constructor(notify) {
+    this.notify = notify
+  }
+  observe() {
+    ResizeObserver.all.add(this)
+  }
+  disconnect() {
+    ResizeObserver.all.delete(this)
+  }
+}
+
+// 화면 폭도 없다. 테스트는 모바일로 보고, PC가 필요한 테스트만 바꾼다.
+window.matchMedia = () => ({
+  matches: false,
+  addEventListener() {},
+  removeEventListener() {},
+})
+
 afterEach(() => {
   cleanup()
   loadKakaoMap.mockReset()

@@ -1,7 +1,14 @@
 .app {
   display: flex;
   flex-direction: column;
-  height: 100svh;
+  min-height: 100svh;
+}
+
+.app > main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .app-header {
@@ -75,6 +82,13 @@
   white-space: nowrap;
 }
 
+/* 고른 조건은 잘리지 않고, 자리가 모자라면 이름이 줄어든다. */
+.start-conditions {
+  flex: none;
+  max-width: 100%;
+  font-size: 0.875rem;
+}
+
 .start-change {
   flex: none;
   margin-left: auto;
@@ -87,13 +101,13 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  min-height: 0;
+  /* 휴대폰을 가로로 돌려도 지도가 이만큼은 남고, 화면 전체가 스크롤된다. */
+  min-height: 240px;
 }
 
 .map-area > .map-view {
-  position: relative;
-  flex: 1;
-  min-height: 0;
+  position: absolute;
+  inset: 0;
 }
 
 .map-loading {
@@ -151,8 +165,9 @@
 
 @media (min-width: 768px) {
   .app-header {
+    flex-wrap: wrap;
     min-height: 64px;
-    padding: 0 24px;
+    padding: 8px 24px;
     box-sizing: border-box;
   }
 
@@ -169,6 +184,6 @@
   }
 
   .start-button {
-    flex: 0 1 420px;
+    flex: 0 1 380px;
   }
 }

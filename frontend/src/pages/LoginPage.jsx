@@ -35,7 +35,12 @@ export function LoginPage() {
   })
 
   return (
-    <Page title="로그인">
+    <Page
+      title="로그인"
+      // 로그인하지 않아도 볼 수 있는 화면에서 왔을 때만 그 화면으로 돌아간다.
+      backTo={state?.backState ? state.from : '/'}
+      backState={state?.backState}
+    >
       {state?.expired && (
         <FormMessage>로그인이 만료됐어요. 다시 로그인하면 보던 화면으로 돌아가요.</FormMessage>
       )}

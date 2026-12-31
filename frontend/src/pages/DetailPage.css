@@ -1,0 +1,237 @@
+.detail {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
+.detail-header {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 56px;
+  padding: 4px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.detail h1 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+/* 모바일은 머리글에 뒤로 가기와 코스 이름만 둔다. */
+.detail-brand,
+.detail-account {
+  display: none;
+}
+
+.detail-back {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin-left: -12px;
+  padding: 0 8px 0 10px;
+  font: inherit;
+  color: var(--text);
+  text-decoration: none;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+}
+
+.detail-back svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.detail-back span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 휴대폰을 가로로 돌려도 지도가 이만큼은 남고, 화면 전체가 스크롤된다. */
+.detail-map {
+  position: relative;
+  height: max(240px, 45svh);
+}
+
+.detail-info {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+}
+
+.detail-info p,
+.detail-info dl,
+.detail-info dd {
+  margin: 0;
+}
+
+.detail-info .detail-rank {
+  margin-bottom: -8px;
+  font-weight: 600;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 8px;
+}
+
+.detail-values > div {
+  flex: 1 1 5.5rem;
+}
+
+.detail-info dt {
+  font-size: 0.875rem;
+  color: var(--text-sub);
+}
+
+.detail-values dd:not(.detail-more) {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-info .detail-more {
+  font-size: 0.8125rem;
+  color: var(--text-sub);
+}
+
+.detail-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.detail-rows > div {
+  display: grid;
+  grid-template-columns: 5rem 1fr;
+  gap: 0 12px;
+  align-items: baseline;
+}
+
+.detail-rows dd {
+  grid-column: 2;
+}
+
+.detail-caution {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--caution);
+}
+
+.detail-caution svg {
+  flex: none;
+  width: 1.125em;
+  height: 1.125em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.detail-sources {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 16px;
+  font-size: 0.8125rem;
+  color: var(--text-sub);
+  border-top: 1px solid var(--line);
+}
+
+.detail-sources h2 {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+@media (min-width: 768px) {
+  .detail {
+    height: 100svh;
+  }
+
+  .detail-header {
+    gap: 16px;
+    min-height: 64px;
+    padding: 8px 24px;
+  }
+
+  .detail-brand,
+  .detail-account {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .detail-brand {
+    font-size: 1.375rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .detail-account {
+    margin-left: auto;
+    font-weight: 600;
+  }
+
+  .detail-back {
+    margin-left: 0;
+    padding: 0 12px 0 4px;
+  }
+
+  .detail-back:hover {
+    color: var(--green-dark);
+  }
+
+  .detail-back span {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+
+  /* 왼쪽 글만 스크롤되고 지도는 그대로 있다. */
+  .detail main {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(340px, 400px) 1fr;
+    min-height: 0;
+  }
+
+  .detail-map {
+    grid-column: 2;
+    grid-row: 1;
+    height: auto;
+    min-height: 0;
+  }
+
+  .detail-info {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 24px;
+    overflow-y: auto;
+    border-right: 1px solid var(--line);
+  }
+
+  .detail h1 {
+    font-size: 1.5rem;
+  }
+}
