@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     jwt_secret_key: str = ""
     jwt_expire_minutes: int = 60
 
+    # 서비스 지역. app/data/regions/에 있는 파일 이름이다.
+    service_region: str = "songpa"
+
     cors_origins: str = "http://localhost:5173"
 
     @property

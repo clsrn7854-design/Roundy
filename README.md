@@ -91,6 +91,8 @@ docker compose exec backend python /data/extract_region.py songpa
 docker compose exec backend python /data/build_graph.py songpa
 # DB에 넣는다 (테이블이 없으면 만들고, 같은 지역이면 새로 바꿔 넣는다)
 docker compose exec backend python /data/load_graph.py songpa
+# 서비스 지역 경계 파일은 저장소에 있다. 지역을 바꿀 때만 다시 만든다
+# docker compose exec backend python /data/build_region.py songpa
 
 # 4. 프론트엔드
 cd frontend

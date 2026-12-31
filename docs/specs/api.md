@@ -107,6 +107,20 @@
 {"password": "..."}
 ```
 
+## 서비스 지역
+
+### GET /region
+
+로그인 없이 부른다. 화면은 `boundary`(GeoJSON, 좌표는 `[경도, 위도]`)로 출발지가 안인지 판단한다.
+
+```json
+{
+  "name": "송파구",
+  "start": {"name": "석촌호수", "location": {"lat": 37.5096, "lng": 127.1028}},
+  "boundary": {"type": "MultiPolygon", "coordinates": []}
+}
+```
+
 ## 장소
 
 ### POST /places/search
@@ -117,7 +131,7 @@
 {"query": "석촌호수"}
 ```
 
-`query`는 1~50자. 최대 10개를 보낸다. 없으면 `items`가 빈 목록이다.
+`query`는 앞뒤 빈칸을 빼고 1~50자. 서비스 지역 안의 결과만 최대 10개를 보내고, 주소로 찾은 결과는 `name`이 주소이고 `address`가 `null`이다. 없으면 `items`가 빈 목록이다. 로그인 없이 부르고 IP마다 1분에 60번까지다. 카카오를 쓸 수 없으면 503 `EXTERNAL_UNAVAILABLE`이다.
 
 ```json
 {"items": [{"name": "석촌호수", "address": "서울 송파구 잠실동", "location": {"lat": 37.5096, "lng": 127.1028}}]}

@@ -11,14 +11,14 @@ from app.core.security import read_token
 from app.db.users import User, find_by_id
 
 AUTH_LIMIT = 10
+SEARCH_LIMIT = 60
 
 bearer = HTTPBearer(auto_error=False)
 
 
-async def limit_auth(request: Request) -> None:
-    """가입, 로그인, 탈퇴를 합쳐서 IP마다 1분에 10회."""
+async def _limit(request: Request, name: str, limit: int) -> None:
     wait = await seconds_to_wait(
-        request.app.state.connections.redis, "auth", request.client.host, AUTH_LIMIT
+        request.app.state.connections.redis, name, request.client.host, limit
     )
     if wait:
         raise ApiError(
@@ -27,6 +27,16 @@ async def limit_auth(request: Request) -> None:
             "요청이 많아요. 잠시 후 다시 시도해 주세요.",
             {"Retry-After": str(wait)},
         )
+
+
+async def limit_auth(request: Request) -> None:
+    """가입, 로그인, 탈퇴를 합쳐서 IP마다 1분에 10회."""
+    await _limit(request, "auth", AUTH_LIMIT)
+
+
+async def limit_search(request: Request) -> None:
+    """출발지 검색은 IP마다 1분에 60회."""
+    await _limit(request, "search", SEARCH_LIMIT)
 
 
 def token_invalid() -> ApiError:

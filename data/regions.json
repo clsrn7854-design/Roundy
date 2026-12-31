@@ -1,6 +1,7 @@
 {
   "songpa": {
     "name": "송파구",
+    "start": { "name": "석촌호수", "location": { "lat": 37.5096, "lng": 127.1028 } },
     "bbox": [127.066, 37.466, 127.162, 37.545],
     "margin_m": 3000,
     "dem": "Copernicus_DSM_COG_10_N37_00_E127_00_DEM.tif"

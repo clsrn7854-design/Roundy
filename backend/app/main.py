@@ -6,7 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import DBAPIError
 
-from app.api import auth, conditions, users
+from app.api import auth, conditions, places, region, users
 from app.core.config import get_settings
 from app.core.errors import database_error, validation_error
 from app.core.logs import protect_logs
@@ -29,6 +29,8 @@ async def lifespan(app: FastAPI):
 protect_logs()
 
 app = FastAPI(title="Roundy API", lifespan=lifespan)
+app.include_router(region.router)
+app.include_router(places.router)
 app.include_router(conditions.router)
 app.include_router(auth.router)
 app.include_router(users.router)
