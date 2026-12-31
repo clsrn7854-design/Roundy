@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import create_async_engine  # noqa: E402
 from sqlalchemy.pool import NullPool  # noqa: E402
 
 from app.core.config import get_settings  # noqa: E402
+from app.db.connections import LimitedDb  # noqa: E402
 from app.main import app  # noqa: E402
 from tests.helpers import dsn, run_sql  # noqa: E402
 from tests.road_map import DATA_DIR  # noqa: E402
@@ -100,6 +101,7 @@ class FakeConnections:
         url = make_url(target).set(drivername="postgresql+asyncpg")
         # 테스트마다 이벤트 루프가 달라서 연결을 보관하지 않는다.
         self.postgres = create_async_engine(url, poolclass=NullPool)
+        self.routing = LimitedDb(self.postgres)
         self.redis = redis
 
 
