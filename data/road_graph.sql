@@ -1,4 +1,4 @@
--- 길 그래프와 공원 테이블. load_graph.py가 실행하며, 이미 있으면 아무것도 바꾸지 않는다.
+-- 길 그래프와 공원 테이블. load_graph.py가 실행하며, 이미 있는 테이블과 열은 바꾸지 않는다.
 -- region: regions.json의 키(예: songpa). 지역별로 따로 넣고 다시 넣기 위한 컬럼이다.
 
 CREATE TABLE IF NOT EXISTS road_nodes (
@@ -21,6 +21,9 @@ CREATE TABLE IF NOT EXISTS road_edges (
     riverside boolean NOT NULL DEFAULT false,      -- 강·하천·호수에서 100m 안의 산책로
     geometry  geometry(LineString, 4326) NOT NULL
 );
+
+-- 2026-12-31에 더한 열. 이미 만든 테이블에도 붙도록 따로 적는다.
+ALTER TABLE road_edges ADD COLUMN IF NOT EXISTS place text;  -- 코스 이름에 쓸 강·호수나 공원 이름
 
 CREATE TABLE IF NOT EXISTS parks (
     id        bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

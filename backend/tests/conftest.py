@@ -18,6 +18,7 @@ from sqlalchemy.pool import NullPool  # noqa: E402
 from app.core.config import get_settings  # noqa: E402
 from app.main import app  # noqa: E402
 from tests.helpers import dsn, run_sql  # noqa: E402
+from tests.road_map import DATA_DIR  # noqa: E402
 
 BACKEND = Path(__file__).resolve().parents[1]
 
@@ -40,6 +41,14 @@ def temp_db():
         yield config, dsn(temp)
     finally:
         asyncio.run(run_sql(dsn(main), f'DROP DATABASE "{name}" WITH (FORCE)'))
+
+
+@pytest.fixture(scope="module")
+def road_db(temp_db):
+    """길 그래프 테이블까지 있는 임시 DB의 접속 주소. 길은 tests/road_map.py로 그려 넣는다."""
+    tables = (DATA_DIR / "road_graph.sql").read_text("utf-8")
+    asyncio.run(run_sql(temp_db[1], "CREATE EXTENSION pgrouting", tables))
+    return temp_db[1]
 
 
 class FakeRedis:

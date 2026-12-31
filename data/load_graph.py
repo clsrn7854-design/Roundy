@@ -1,4 +1,4 @@
-"""build_graph.py가 만든 파일을 PostgreSQL에 넣고, 공원 안 길과 강변 길을 표시한다.
+"""build_graph.py가 만든 파일을 PostgreSQL에 넣고, 공원 안 길과 강변 길, 장소 이름을 표시한다.
 
 실행: docker compose exec backend python /data/load_graph.py songpa
 같은 지역을 다시 넣으면 그 지역의 길과 공원만 지우고 새로 넣는다. 한 트랜잭션이라
@@ -52,6 +52,32 @@ AND NOT EXISTS (
 )
 """
 
+# 코스 이름에 쓸 장소. 강변 길은 가장 가까운 강·호수, 아니면 지나는 공원 중 가장 넓은 곳이다.
+SET_PLACE = """
+UPDATE road_edges e SET place = coalesce(
+    (
+        SELECT w.name FROM water w
+        WHERE e.riverside AND w.name IS NOT NULL
+          AND w.geometry && ST_Expand(e.geometry, 0.002)
+          AND ST_DWithin(
+              w.geometry::geography, ST_LineInterpolatePoint(e.geometry, 0.5)::geography, $2
+          )
+        ORDER BY ST_Distance(
+            w.geometry::geography, ST_LineInterpolatePoint(e.geometry, 0.5)::geography
+        ), w.name
+        LIMIT 1
+    ),
+    (
+        SELECT p.name FROM parks p
+        WHERE e.in_park AND p.region = e.region AND p.name IS NOT NULL AND p.area_m2 >= $3
+          AND ST_Intersects(p.boundary, ST_LineInterpolatePoint(e.geometry, 0.5))
+        ORDER BY p.area_m2 DESC, p.name
+        LIMIT 1
+    )
+)
+WHERE e.region = $1 AND (e.riverside OR e.in_park)
+"""
+
 
 def read_csv(key: str, name: str) -> list[dict]:
     csv.field_size_limit(10_000_000)
@@ -87,7 +113,7 @@ async def load(key: str) -> None:
                 " ON COMMIT DROP;"
                 "CREATE TEMP TABLE e (s bigint, t bigint, len real, type text, name text, wkt text)"
                 " ON COMMIT DROP;"
-                "CREATE TEMP TABLE w (wkt text) ON COMMIT DROP"
+                "CREATE TEMP TABLE w (name text, wkt text) ON COMMIT DROP"
             )
             await conn.copy_records_to_table(
                 "n",
@@ -105,7 +131,9 @@ async def load(key: str) -> None:
                     for r in edges
                 ],
             )
-            await conn.copy_records_to_table("w", records=[(r["wkt"],) for r in water])
+            await conn.copy_records_to_table(
+                "w", records=[(r["name"] or None, r["wkt"]) for r in water]
+            )
             await conn.execute(
                 "INSERT INTO road_nodes SELECT id, $1, ST_Point(lng, lat, 4326), h, c FROM n", key
             )
@@ -126,16 +154,18 @@ async def load(key: str) -> None:
             )
             await conn.execute(
                 "CREATE TEMP TABLE water ON COMMIT DROP AS"
-                " SELECT ST_GeomFromText(wkt, 4326) AS geometry FROM w"
+                " SELECT name, ST_GeomFromText(wkt, 4326) AS geometry FROM w"
             )
             await conn.execute("CREATE INDEX ON water USING gist (geometry)")
             await conn.execute(FLAG_PARK, key, MIN_PARK_M2)
             await conn.execute(FLAG_RIVERSIDE, key, TRAILS, RIVERSIDE_M)
+            await conn.execute(SET_PLACE, key, RIVERSIDE_M, MIN_PARK_M2)
         await conn.execute("ANALYZE road_nodes; ANALYZE road_edges; ANALYZE parks")
 
         row = await conn.fetchrow(
             "SELECT count(*) AS n, count(*) FILTER (WHERE in_park) AS park,"
-            " count(*) FILTER (WHERE riverside) AS river FROM road_edges WHERE region = $1",
+            " count(*) FILTER (WHERE riverside) AS river, count(place) AS named"
+            " FROM road_edges WHERE region = $1",
             key,
         )
         size = await conn.fetchval(
@@ -145,7 +175,8 @@ async def load(key: str) -> None:
     finally:
         await conn.close()
     print(
-        f"지점 {len(nodes):,}개, 길 {row['n']:,}개(공원 {row['park']:,}, 강변 {row['river']:,}), "
+        f"지점 {len(nodes):,}개, 길 {row['n']:,}개(공원 {row['park']:,}, 강변 {row['river']:,}, "
+        f"이름 {row['named']:,}), "
         f"공원 {len(parks)}개, 저장 용량 {size}, {time.perf_counter() - started:.0f}초"
     )
 
