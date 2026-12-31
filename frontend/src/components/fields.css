@@ -1,0 +1,101 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.field-row {
+  display: flex;
+  gap: 8px;
+}
+
+.field input {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 14px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--input-line);
+  border-radius: 10px;
+}
+
+.field input[aria-invalid] {
+  border-color: var(--danger);
+}
+
+.field-error,
+.field-hint {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.field-error {
+  color: var(--danger);
+}
+
+.field-hint {
+  color: var(--text-sub);
+}
+
+.field-toggle {
+  min-width: 56px;
+  min-height: 48px;
+  font: inherit;
+  font-size: 0.9375rem;
+  color: var(--text);
+  cursor: pointer;
+  background: var(--bg);
+  border: 1px solid var(--button-line);
+  border-radius: 10px;
+}
+
+.field-toggle[aria-pressed='true'] {
+  font-weight: 600;
+  color: var(--green-dark);
+  background: var(--lime);
+  border-color: var(--green);
+}
+
+.form-message {
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 0.9375rem;
+  border-radius: 12px;
+}
+
+/* 비어 있을 때 자리를 차지하지 않게 한다. display: none은 화면 낭독기에서도 사라져서 쓰지 않는다. */
+.form-message:empty {
+  position: absolute;
+  padding: 0;
+}
+
+.form-message-error {
+  color: var(--text);
+  background: var(--caution-bg);
+}
+
+.form-message-success {
+  color: var(--green-dark);
+  background: var(--lime-light);
+}
+
+.field-error a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
