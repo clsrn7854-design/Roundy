@@ -6,7 +6,8 @@ from typing import Annotated
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 
-def _readable(text: str) -> str:
+def readable(text: str) -> str:
+    """닉네임과 즐겨찾기 이름이 함께 쓰는 검사."""
     categories = [unicodedata.category(char) for char in text]
     # 제어 문자와 줄바꿈. PostgreSQL은 \0을 저장하지 못해 500이 난다.
     if any(category in ("Cc", "Zl", "Zp") for category in categories):
@@ -33,7 +34,7 @@ Password = Annotated[str, StringConstraints(max_length=64)]
 Nickname = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=20),
-    AfterValidator(_readable),
+    AfterValidator(readable),
 ]
 
 
