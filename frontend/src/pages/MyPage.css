@@ -23,6 +23,13 @@
   color: var(--text-sub);
 }
 
+.mine {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
+}
+
 .account {
   display: flex;
   gap: 12px;
@@ -73,14 +80,14 @@
   }
 }
 
-/* 왼쪽에 계정과 선호 조건, 오른쪽에 즐겨찾기. 즐겨찾기가 길어져도 왼쪽 카드가 벌어지지 않는다. */
+/* 왼쪽에 계정과 선호 조건, 오른쪽에 저장한 것들. 오른쪽이 길어져도 왼쪽 카드가 벌어지지 않는다. */
 @media (min-width: 960px) {
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto 1fr;
   }
 
-  .favorites {
+  .mine {
     grid-row: 1 / span 2;
     grid-column: 2;
   }

@@ -1,0 +1,33 @@
+.found-status {
+  font-size: 0.875rem;
+  color: var(--text-sub);
+}
+
+/* 비어 있을 때 자리를 차지하지 않게 한다. */
+.found-status:empty {
+  position: absolute;
+}
+
+.found {
+  display: flex;
+  flex-direction: column;
+}
+
+.found label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 0;
+  font-size: 0.9375rem;
+  cursor: pointer;
+  border-top: 1px solid var(--line);
+}
+
+.found input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0 0 0 4px;
+  accent-color: var(--green);
+}

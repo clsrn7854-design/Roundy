@@ -50,12 +50,13 @@ export function PasswordField(props) {
 
 /**
  * 보내는 버튼. disabled로 막으면 키보드로 누른 사람의 커서가 사라져서 aria-disabled로 알리기만 한다.
- * 실제로 막는 일은 폼의 onSubmit이 한다.
+ * 실제로 막는 일은 폼의 onSubmit이 한다. 버튼이 폼 밖에 있으면 form에 폼의 id를 준다.
  */
-export function SubmitButton({ kind = 'main', sending, blocked = false, children }) {
+export function SubmitButton({ kind = 'main', form, sending, blocked = false, children }) {
   return (
     <button
       type="submit"
+      form={form}
       className={`button button-${kind}${sending ? ' button-sending' : ''}`}
       aria-disabled={sending || blocked}
     >

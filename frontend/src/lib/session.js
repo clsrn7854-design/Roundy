@@ -1,6 +1,7 @@
 // 로그인 상태를 한 곳에서 맡는다. 토큰과 만료 시각만 저장하고 회원 정보는 저장하지 않는다.
 // 화면을 옮기는 일은 하지 않는다. 어디로 보낼지는 components/guards.jsx가 정한다.
 import { useSyncExternalStore } from 'react'
+import { clearStart } from './startPoint.js'
 
 const KEY = 'roundy.session'
 
@@ -22,6 +23,8 @@ function read() {
 }
 
 function change(next, reason) {
+  // 만료됐을 때는 다시 로그인해서 이어 쓰는 경우가 많아 남긴다.
+  if (session && !next && reason !== 'expired') clearStart()
   session = next
   endReason = reason
   listeners.forEach((listener) => listener())

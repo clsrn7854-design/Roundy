@@ -57,6 +57,14 @@ test.each([
   expect(getSession()).not.toBeNull()
 })
 
+test('탈퇴하면 고른 출발지를 지운다', async () => {
+  sessionStorage.setItem('roundy.start', '{}')
+  await open()
+  await userEvent.type(password(), 'password-1{Enter}')
+  await screen.findByText('탈퇴했어요. 그동안 고마웠어요.')
+  expect(sessionStorage.getItem('roundy.start')).toBeNull()
+})
+
 test('비밀번호가 비었으면 보내지 않는다', async () => {
   const { calls } = await open()
   await userEvent.click(button('탈퇴하기'))

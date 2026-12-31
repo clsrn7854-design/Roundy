@@ -6,6 +6,7 @@ import { clearConditions } from '../lib/courseConditions.js'
 import { endSession, useSession } from '../lib/session.js'
 import { Favorites } from './Favorites.jsx'
 import { PreferencesForm } from './PreferencesForm.jsx'
+import { SavedPlaces } from './SavedPlaces.jsx'
 import { WithdrawDialog } from './WithdrawDialog.jsx'
 import './MyPage.css'
 
@@ -98,7 +99,10 @@ function Account() {
           </button>
         </section>
 
-        <Favorites />
+        <div className="mine">
+          <Favorites />
+          <SavedPlaces />
+        </div>
 
         <section className="card" aria-labelledby="preferences">
           <h2 id="preferences">선호 조건</h2>

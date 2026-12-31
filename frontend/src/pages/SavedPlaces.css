@@ -1,0 +1,64 @@
+.places {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.places p {
+  margin: 0;
+}
+
+.places-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.places-title span {
+  font-size: 0.875rem;
+  color: var(--text-sub);
+}
+
+.place-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 이름과 주소가 길거나 글자가 크면 버튼이 아래 줄로 내려간다. */
+.place-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.place-list li > div:first-child {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.place-list strong {
+  font-weight: 600;
+}
+
+.place-list span {
+  font-size: 0.875rem;
+  color: var(--text-sub);
+}
+
+.place-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.place-buttons .button {
+  min-height: 44px;
+}

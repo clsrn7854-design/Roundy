@@ -13,8 +13,9 @@ function rejectedFields({ fields }) {
  * - validate(values): 칸 이름별 안내 문장. 문제가 없는 칸은 null
  * - submit(values): 서버에 보내기. 실패하면 ApiError를 던진다
  * - explain(error): 서버 오류를 다르게 보여주고 싶을 때 { 칸: 내용 }을 돌려준다. form은 버튼 위에 나온다
+ * - others: 이 폼 밖에 있는 칸의 ref. 틀렸을 때 커서를 옮기는 데 쓴다
  */
-export function useForm({ initial, validate, submit, explain }) {
+export function useForm({ initial, validate, submit, explain, others }) {
   const [values, setValues] = useState(initial)
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState(null)
@@ -29,8 +30,9 @@ export function useForm({ initial, validate, submit, explain }) {
     if (!moveFocus.current) return
     moveFocus.current = false
     const first = Object.keys(initial).find((name) => errors[name])
-    formRef.current?.elements[first]?.focus()
-  }, [errors, initial])
+    const input = others?.[first]?.current ?? formRef.current?.elements[first]
+    input?.focus()
+  }, [errors, initial, others])
 
   function showErrors(next) {
     moveFocus.current = true
@@ -62,6 +64,8 @@ export function useForm({ initial, validate, submit, explain }) {
     }
   }
 
+  const setError = (name, text) => setErrors((now) => ({ ...now, [name]: text }))
+
   function field(name) {
     return {
       name,
@@ -70,10 +74,10 @@ export function useForm({ initial, validate, submit, explain }) {
       onChange: (event) => {
         const { value } = event.target
         setValues((now) => ({ ...now, [name]: value }))
-        setErrors((now) => ({ ...now, [name]: null }))
+        setError(name, null)
       },
     }
   }
 
-  return { form: { ref: formRef, onSubmit, noValidate: true }, field, message, sending }
+  return { form: { ref: formRef, onSubmit, noValidate: true }, field, setError, message, sending }
 }

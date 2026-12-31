@@ -1,12 +1,15 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { request } from '../lib/api.js'
+import { useSession } from '../lib/session.js'
 import { FormMessage, SubmitButton, TextField } from './fields.jsx'
+import { PlaceShortcuts } from './PlaceShortcuts.jsx'
 import './SearchDialog.css'
 
 const IDLE = { sending: false, items: null, error: null }
 
 /** 출발지 검색 창. 열려 있을 때만 그린다. onClose와 onPick은 합쳐서 한 번만 부른다. */
-export function SearchDialog({ regionName, onPick, onClose }) {
+export function SearchDialog({ region, onPick, onClose }) {
+  const session = useSession()
   const titleId = useId()
   const ref = useRef(null)
   const done = useRef(false)
@@ -99,11 +102,18 @@ export function SearchDialog({ regionName, onPick, onClose }) {
             <SubmitButton>검색</SubmitButton>
           </TextField>
         </form>
+        {session && (
+          <PlaceShortcuts
+            key={session.token}
+            region={region}
+            onPick={(place) => finish(() => onPick(place))}
+          />
+        )}
         <p className="search-status" role="status">
           {sending && '찾고 있어요…'}
           {items?.length > 0 && `${items.length}곳을 찾았어요`}
           {items?.length === 0 &&
-            `${regionName}에서 찾지 못했어요. 다른 이름이나 주소로 찾아보세요.`}
+            `${region.name}에서 찾지 못했어요. 다른 이름이나 주소로 찾아보세요.`}
         </p>
         {error && <FormMessage>{error}</FormMessage>}
         {items?.length > 0 && (

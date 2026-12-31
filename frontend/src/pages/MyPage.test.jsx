@@ -136,7 +136,7 @@ describe('내 정보', () => {
 
   test('아직 없는 기능은 보여주지 않는다', async () => {
     await open()
-    expect(document.body.textContent).not.toMatch(/저장된 장소|준비 중/)
+    expect(document.body.textContent).not.toMatch(/준비 중/)
   })
 
   test('로그아웃하면 토큰이 지워지고 지도로 간다', async () => {
@@ -146,6 +146,13 @@ describe('내 정보', () => {
     expect(getSession()).toBeNull()
     expect(localStorage.length).toBe(0)
   })
+})
+
+test('로그아웃하면 고른 출발지를 지운다', async () => {
+  sessionStorage.setItem('roundy.start', '{}')
+  await open()
+  await userEvent.click(button('로그아웃'))
+  await waitFor(() => expect(sessionStorage.getItem('roundy.start')).toBeNull())
 })
 
 describe('지도에서 고친 조건', () => {

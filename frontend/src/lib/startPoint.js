@@ -23,6 +23,15 @@ export function readStart(region) {
   return region.start
 }
 
+/** 집일 수 있는 위치를 다음 사람에게 남기지 않는다. 로그인이 끝날 때 lib/session.js가 부른다. */
+export function clearStart() {
+  try {
+    sessionStorage.removeItem(KEY)
+  } catch {
+    // 저장할 수 없는 브라우저에는 지울 값도 없다.
+  }
+}
+
 export function saveStart(start) {
   try {
     sessionStorage.setItem(KEY, JSON.stringify(start))

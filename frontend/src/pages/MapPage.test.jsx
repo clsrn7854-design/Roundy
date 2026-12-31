@@ -2,6 +2,7 @@ import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, test, vi } from 'vitest'
 import { loadKakaoMap } from '../lib/kakaoMap.js'
+import { endSession } from '../lib/session.js'
 import {
   CONDITIONS,
   failure,
@@ -148,6 +149,32 @@ describe('출발지', () => {
     await startButton('지도에서 고른 곳')
     await waitFor(() => expect(kakao.marker.position).toEqual(PARK))
     expect(kakao.map.center).toEqual(PARK)
+  })
+
+  test('다른 탭에서 로그아웃하면 처음 출발지로 돌아가고 되돌릴 수 없다', async () => {
+    logIn()
+    const { kakao } = await openMap({ 'GET /users/me': { body: ME } })
+    kakao.drag(PARK)
+    kakao.drag(MARKET)
+    await startButton('지도에서 고른 곳')
+    localStorage.clear()
+    act(() => window.dispatchEvent(new StorageEvent('storage', { key: 'roundy.session' })))
+    await startButton('석촌호수')
+    expect(kakao.marker.position).toEqual(LAKE)
+    expect(kakao.map.center).toEqual(LAKE)
+    expect(screen.queryByRole('button', { name: '되돌리기' })).toBeNull()
+    expect(sessionStorage.getItem('roundy.start')).toBeNull()
+  })
+
+  test('이 탭에서 만료되면 고른 출발지가 남는다', async () => {
+    logIn()
+    const { kakao } = await openMap({ 'GET /users/me': { body: ME } })
+    kakao.drag(PARK)
+    act(() => endSession('expired'))
+    await screen.findByRole('link', { name: '로그인' })
+    await startButton('지도에서 고른 곳')
+    expect(kakao.marker.position).toEqual(PARK)
+    expect(sessionStorage.getItem('roundy.start')).not.toBeNull()
   })
 
   test('저장된 값이 망가졌으면 처음 출발지로 연다', async () => {

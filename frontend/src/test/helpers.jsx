@@ -187,6 +187,36 @@ export const favorite = (course, part) => ({
   ...part,
 })
 
+/** GET /users/me/places의 목록. */
+export const SAVED_PLACES = [
+  {
+    id: 3,
+    label: '집',
+    address: '서울특별시 송파구 올림픽로 435 (신천동, 파크리오)',
+    location: { lat: 37.5205, lng: 127.108 },
+  },
+  {
+    id: 4,
+    label: '회사',
+    address: '서울특별시 송파구 올림픽로 300 (신천동)',
+    location: { lat: 37.5131, lng: 127.1025 },
+  },
+]
+
+const code = (number) => ({
+  adm_cd: '1171010200',
+  rn_mgt_sn: '117103123001',
+  udrt_yn: '0',
+  buld_mnnm: number,
+  buld_slno: 0,
+})
+
+/** POST /addresses/search의 결과. */
+export const FOUND_ADDRESSES = [
+  { address: '서울특별시 송파구 올림픽로 300 (신천동)', code: code(300) },
+  { address: '서울특별시 송파구 올림픽로 240 (잠실동)', code: code(240) },
+]
+
 export function logIn(token = 'token-a') {
   startSession({ ...TOKEN, access_token: token })
 }
@@ -211,6 +241,7 @@ export function fakeApi(replies = {}) {
     'GET /region': { body: REGION },
     'GET /conditions': { body: CONDITIONS },
     'GET /favorites': { body: { items: [] } },
+    'GET /users/me/places': { body: { items: [] } },
   }
   vi.stubGlobal('fetch', async (url, { method = 'GET', headers = {}, body } = {}) => {
     const { pathname, search } = new URL(url)

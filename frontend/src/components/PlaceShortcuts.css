@@ -1,0 +1,30 @@
+.shortcuts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.shortcuts-text {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-sub);
+}
+
+.shortcuts-text a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.shortcuts ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 이름은 20자까지라 좁은 화면이나 큰 글자에서는 줄을 바꾼다. */
+.shortcuts .choice {
+  text-align: left;
+  white-space: normal;
+}

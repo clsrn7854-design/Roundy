@@ -1,4 +1,4 @@
-// 입력 규칙과 안내 문장. 서버의 규칙(backend/app/schemas의 members.py, favorites.py)과 같아야 한다.
+// 입력 규칙과 안내 문장. 서버의 규칙(backend/app/schemas의 members.py, favorites.py, saved_places.py)과 같아야 한다.
 // 문제가 없으면 null, 있으면 화면에 보여줄 문장을 돌려준다.
 
 const EMAIL = /^[!-?A-~]+@[!-?A-~]+\.[!-?A-~]+$/
@@ -11,9 +11,12 @@ export const REJECTED = {
   password: PASSWORD_LENGTH,
   nickname: '쓸 수 없는 글자가 있어요. 다른 닉네임을 써 주세요.',
   name: '쓸 수 없는 글자가 있어요. 다른 이름을 써 주세요.',
+  label: '쓸 수 없는 글자가 있어요. 다른 이름을 써 주세요.',
 }
 
 export const COURSE_NAME_MAX = 30
+export const PLACE_LABEL_MAX = 20
+export const PLACE_MAX = 5
 
 /** 파이썬의 len처럼 센다. text.length는 이모지 하나를 2로 센다. */
 function countCharacters(text) {
@@ -49,6 +52,11 @@ export const PACE_RULE = '3분 0초부터 15분 0초까지 쓸 수 있어요. �
 export function courseNameError(text) {
   const length = countCharacters(text.trim())
   return length >= 1 && length <= COURSE_NAME_MAX ? null : '이름은 1자 이상 30자 이하로 써 주세요.'
+}
+
+export function placeLabelError(text) {
+  const length = countCharacters(text.trim())
+  return length >= 1 && length <= PLACE_LABEL_MAX ? null : '이름은 1자 이상 20자 이하로 써 주세요.'
 }
 
 /** 직접 적은 거리(km). 규칙에 맞지 않으면 null. */

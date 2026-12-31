@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { Dialog } from '../components/Dialog.jsx'
-import { FormMessage, StatusMessage, SubmitButton } from '../components/fields.jsx'
+import { StatusMessage } from '../components/fields.jsx'
+import { RemoveDialog } from '../components/RemoveDialog.jsx'
 import { Retry } from '../components/Retry.jsx'
 import { request } from '../lib/api.js'
 import { summaryText } from '../lib/conditionText.js'
@@ -10,7 +10,6 @@ import { courseName, kmText } from '../lib/courseText.js'
 import { eul } from '../lib/korean.js'
 import { readStart } from '../lib/startPoint.js'
 import { useConditions } from '../lib/useConditions.js'
-import { useForm } from '../lib/useForm.js'
 import './Favorites.css'
 
 const NO_INDEX = '러닝 지수를 불러오지 못했어요'
@@ -99,7 +98,8 @@ export function Favorites() {
       )}
       {removing && (
         <RemoveDialog
-          item={removing}
+          title={`“${removing.name}”${eul(removing.name)} 즐겨찾기에서 지울까요?`}
+          path={`/favorites/${removing.id}`}
           onRemoved={() => onRemoved(removing)}
           onClose={() => setRemoving(null)}
         />
@@ -155,42 +155,5 @@ function IndexLine({ start }) {
     <p className="favorite-index">
       {start.name} 기준 · {summaryText(data)}
     </p>
-  )
-}
-
-const NOTHING = {}
-
-function RemoveDialog({ item, onRemoved, onClose }) {
-  const titleId = useId()
-
-  async function submit() {
-    try {
-      await request(`/favorites/${item.id}`, { method: 'DELETE' })
-    } catch (error) {
-      // 다른 탭에서 이미 지웠다.
-      if (error.code !== 'NOT_FOUND') throw error
-    }
-    onRemoved()
-  }
-
-  const { form, message, sending } = useForm({ initial: NOTHING, validate: () => NOTHING, submit })
-
-  return (
-    <Dialog labelledBy={titleId} busy={sending} onClose={onClose}>
-      <form className="form" {...form}>
-        <h2 id={titleId}>
-          “{item.name}”{eul(item.name)} 즐겨찾기에서 지울까요?
-        </h2>
-        {message && <FormMessage>{message}</FormMessage>}
-        <div className="dialog-buttons">
-          <button className="button" type="button" disabled={sending} onClick={onClose}>
-            취소
-          </button>
-          <SubmitButton kind="danger" sending={sending}>
-            {sending ? '삭제 중…' : '삭제'}
-          </SubmitButton>
-        </div>
-      </form>
-    </Dialog>
   )
 }

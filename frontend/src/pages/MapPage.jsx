@@ -13,7 +13,7 @@ import { splitDistance, useCourseConditions } from '../lib/courseConditions.js'
 import { readCourses } from '../lib/courseHistory.js'
 import { conditionsText } from '../lib/courseText.js'
 import { contains } from '../lib/region.js'
-import { useSession } from '../lib/session.js'
+import { getEndReason, useSession } from '../lib/session.js'
 import { readStart, saveStart } from '../lib/startPoint.js'
 import { useWide } from '../lib/useWide.js'
 import './MapPage.css'
@@ -89,6 +89,21 @@ export function MapPage() {
     show({ text: state.notice, stays: true })
     navigate({ pathname, search }, { replace: true })
   }, [state, pathname, search, navigate, show])
+
+  // 다른 탭에서 로그아웃했으면 이 탭이 들고 있던 출발지도 버린다. 집일 수 있다.
+  const wasLoggedIn = useRef(session !== null)
+  const forgetStart = useEffectEvent(() => {
+    if (!region) return
+    setStart(region.start)
+    setCenter(region.start.location)
+    hideMessage()
+  })
+  useEffect(() => {
+    const loggedOut = wasLoggedIn.current && !session && getEndReason() !== 'expired'
+    wasLoggedIn.current = session !== null
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (loggedOut) forgetStart()
+  }, [session])
 
   function changeStart(next) {
     setStart(next)
@@ -343,7 +358,7 @@ export function MapPage() {
       </main>
 
       {start && state?.search && (
-        <SearchDialog regionName={region.name} onPick={pickInSearch} onClose={closeSearch} />
+        <SearchDialog region={region} onPick={pickInSearch} onClose={closeSearch} />
       )}
     </div>
   )
