@@ -35,6 +35,7 @@
 | 429 | `TOO_MANY_REQUESTS` | 요청 횟수 초과. `Retry-After` 헤더를 함께 보냄 |
 | 500 | `INTERNAL_ERROR` | 데이터베이스 오류 |
 | 503 | `EXTERNAL_UNAVAILABLE` | 장소·주소 검색 서비스를 쓸 수 없음 |
+| 503 | `COURSES_UNAVAILABLE` | 10초 안에 코스를 만들지 못함 |
 
 **요청 횟수 제한 (초안, IP마다 1분)**: 코스 생성 10회, AI 10회, 가입·로그인·탈퇴 합쳐서 10회, 장소·주소 검색 60회.
 
@@ -234,7 +235,7 @@
 {"start": {"lat": 37.5096, "lng": 127.1028}, "distance_km": 5, "flat": false, "toilet": true}
 ```
 
-`distance_km`는 2~10. 시제품으로 3·5·10km만 측정했으므로 범위는 구현할 때 다시 확인한다. 최대 3개를 점수순으로 보낸다.
+`distance_km`는 2~10이고 소수 첫째 자리까지 받는다. `flat`과 `toilet`은 없으면 `false`다. 최대 3개를 점수순으로 보낸다. 규칙은 [courses.md](courses.md)에 있다.
 
 ```json
 {
@@ -247,10 +248,11 @@
       "distance_m": 4890,
       "elevation_gain_m": 4,
       "unverified_ratio": 0,
-      "toilet_count": 3,
-      "access_m": 0,
+      "toilet_count": 1,
+      "toilets": [{"lat": 37.5101, "lng": 127.1041}],
+      "access_m": 10,
       "score": 91.2,
-      "reason": "석촌호수를 두 바퀴 도는 4.9km 코스예요.",
+      "reason": "석촌호수에서 두 바퀴 도는 4.9km 코스예요. 오르막이 거의 없어요.",
       "path": {"type": "LineString", "coordinates": [[127.1028, 37.5096], [127.1041, 37.5101]]}
     }
   ],
@@ -258,23 +260,27 @@
 }
 ```
 
+- `path`는 **한 바퀴만** 담고 첫 점과 끝점이 입구다. `distance_m`와 `elevation_gain_m`은 모든 바퀴를 합친 값이다.
+- `toilets`는 지도 마커로 쓸 좌표이고 개수는 `toilet_count`와 같다. 코스에서 직선 100m 안만 센다.
 - `access_m`은 출발지에서 코스 입구까지 거리이고 `distance_m`에 넣지 않는다.
 - `reason`은 AI 없이 만든 기본 문구다. 화면은 이것을 먼저 보여주고 `/ai/explain` 결과가 오면 바꾼다. 코스 생성이 AI를 기다리지 않는다.
 - 고도가 빠진 지점은 지금 데이터에 없다(52,309곳 확인). 생기면 "추정" 표시용 항목을 추가한다.
 - `unverified_ratio`가 0보다 크면 "보행로 확인 필요 13%"처럼 표시한다.
 - `toilet_count`는 좌표를 아는 화장실만 센다. 0이면 "확인된 화장실 없음"으로 표시한다.
 
-조건에 맞는 코스가 없어도 200이다. `suggestion`은 실제로 만들어 본 조건만 담고, 그것도 없으면 `null`이다.
+조건에 맞는 코스가 없어도 200이다. `suggestion`은 실제로 만들어 본 조건만 담고, 그것도 없으면 `null`이다. 화장실, 평지, 둘 다 순서로 빼 보고, 그래도 없을 때만 다른 거리를 제안한다.
 
 ```json
 {
   "courses": [],
   "suggestion": {
-    "message": "4km 코스는 있어요.",
-    "conditions": {"distance_km": 4, "flat": false, "toilet": true}
+    "message": "화장실 조건을 빼면 코스가 있어요.",
+    "conditions": {"distance_km": 5, "flat": true, "toilet": false}
   }
 }
 ```
+
+10초 안에 만들지 못하면 503 `COURSES_UNAVAILABLE`이다.
 
 ### GET /courses/{id}
 
@@ -380,14 +386,14 @@ P0 요구사항이 어느 API, 테이블, 테스트로 이어지는지 적는다
 | FR-A5 | /users/me/withdraw | users, saved_places, favorites | test_users |
 | FR-B1, B2, B3, B5, B6 | /conditions | Redis | test_conditions, test_running_index |
 | FR-C1 | /places/search | 저장 안 함 | test_places |
-| FR-C2, C3, C4, C5, C7, C10, C11 | /courses/generate | road_nodes, road_edges, parks, toilets, courses, generation_logs | test_courses, test_course_score |
+| FR-C2, C3, C4, C5, C7, C10, C11 | /courses/generate | road_nodes, road_edges, parks, toilets, courses, generation_logs | test_courses_api, test_courses, test_course_search, test_course_math |
 | FR-C8 | /users/me/places, /addresses/search | saved_places | test_saved_places |
 | FR-D1, D2, D4 | /ai/parse | llm_logs | test_ai |
 | FR-D3 | /ai/explain | courses, toilets, llm_logs | test_ai |
 | FR-E1, E2, E4 | /courses/{id} | courses, parks, toilets | test_courses |
 | FR-F1, F2, F3 | /favorites | favorites, courses | test_favorites |
-| FR-G1, G2, G3, G4 | 없음 (적재 스크립트와 내부 모듈) | road_nodes, road_edges, parks, toilets | test_coordinates |
+| FR-G1, G2, G3, G4 | 없음 (적재 스크립트와 내부 모듈) | road_nodes, road_edges, parks, toilets | test_load_data |
 
 ## 열린 질문
 
-- "평지"로 볼 누적 상승 기준 (코스 생성을 만들기 전까지)
+- 지금은 없음

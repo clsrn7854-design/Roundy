@@ -12,6 +12,7 @@ from app.db.users import User, find_by_id
 
 AUTH_LIMIT = 10
 SEARCH_LIMIT = 60
+GENERATE_LIMIT = 10
 
 bearer = HTTPBearer(auto_error=False)
 
@@ -37,6 +38,11 @@ async def limit_auth(request: Request) -> None:
 async def limit_search(request: Request) -> None:
     """출발지 검색은 IP마다 1분에 60회."""
     await _limit(request, "search", SEARCH_LIMIT)
+
+
+async def limit_generate(request: Request) -> None:
+    """코스 생성은 IP마다 1분에 10회."""
+    await _limit(request, "generate", GENERATE_LIMIT)
 
 
 def token_invalid() -> ApiError:

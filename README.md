@@ -44,7 +44,7 @@ MVP가 답해야 할 질문은 세 가지입니다.
 | 인프라 | Docker, AWS EC2, GitHub Actions | 개발 환경, 배포, CI/CD |
 
 일부 기술은 1주차 검증 결과에 따라 바뀔 수 있습니다.
-- 순환 코스는 pgRouting으로 만들고, 1주차 시제품에서 생성 시간을 측정합니다.
+- 순환 코스는 pgRouting으로 만들고, 송파구 출발지 40곳에서 재니 모두 1.1초 안에 만들어졌습니다.
 - LLM은 Claude Haiku 5.5로 시작하고, 6주차에 OpenAI GPT-6 Luna와 비교해 확정합니다.
 
 ## 아키텍처
@@ -91,6 +91,8 @@ docker compose exec backend python /data/extract_region.py songpa
 docker compose exec backend python /data/build_graph.py songpa
 # DB에 넣는다 (테이블이 없으면 만들고, 같은 지역이면 새로 바꿔 넣는다)
 docker compose exec backend python /data/load_graph.py songpa
+# 화장실 위치(OSM)를 넣는다
+docker compose exec backend python /data/load_toilets.py songpa
 # 서비스 지역 경계 파일은 저장소에 있다. 지역을 바꿀 때만 다시 만든다
 # docker compose exec backend python /data/build_region.py songpa
 
@@ -112,6 +114,8 @@ npm run dev
 ```bash
 docker compose exec backend pytest
 docker compose exec backend ruff check .
+# 송파구 출발지 40곳에서 코스 생성 성공률과 시간을 잰다 (선택)
+docker compose exec backend python /data/measure_courses.py
 ```
 
 - 백엔드 코드는 볼륨으로 연결돼 있어 저장하면 서버가 자동으로 다시 시작됩니다.
