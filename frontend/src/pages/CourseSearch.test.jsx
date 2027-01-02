@@ -67,7 +67,7 @@ describe('찾기', () => {
       { start: PARK, distance_km: 10, flat: false, toilet: true },
     ])
     expect(pressed()).toEqual(['true', 'false', 'false'])
-    expect(kakao.shown().lines).toHaveLength(5)
+    await waitFor(() => expect(kakao.shown().lines).toHaveLength(5))
     await button('조건 바꾸기: 지도에서 고른 곳 · 10km · 화장실')
     expect(screen.queryByRole('button', { name: '코스 찾기' })).toBeNull()
   })

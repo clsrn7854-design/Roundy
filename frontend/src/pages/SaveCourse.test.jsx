@@ -229,8 +229,8 @@ describe('로그인하러 가는 흐름', () => {
     await press('로그인하고 저장')
     await logInOnPage()
     await saved('아침 호수 두 바퀴')
+    await waitFor(() => expect(router.state.location.state).not.toHaveProperty('save'))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(router.state.location.state).not.toHaveProperty('save')
   })
 
   test('저장 목록을 확인하기 전에는 창을 열지 않는다', async () => {

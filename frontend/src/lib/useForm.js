@@ -23,19 +23,20 @@ export function useForm({ initial, validate, submit, explain, others }) {
   const formRef = useRef(null)
   // 상태는 다음에 그릴 때 바뀌므로, 연달아 눌러도 한 번만 보내도록 바로 바뀌는 ref로 막는다.
   const busy = useRef(false)
-  const moveFocus = useRef(false)
+  // 커서를 옮겨야 할 안내. 그 안내가 화면에 나오기 전에 도는 effect가 먼저 써 버리지 않게 안내를 그대로 둔다.
+  const moveFocus = useRef(null)
 
   // 안내가 화면에 나온 뒤에 커서를 옮겨야 화면 낭독기가 칸과 안내를 함께 읽는다.
   useEffect(() => {
-    if (!moveFocus.current) return
-    moveFocus.current = false
+    if (moveFocus.current !== errors) return
+    moveFocus.current = null
     const first = Object.keys(initial).find((name) => errors[name])
     const input = others?.[first]?.current ?? formRef.current?.elements[first]
     input?.focus()
   }, [errors, initial, others])
 
   function showErrors(next) {
-    moveFocus.current = true
+    moveFocus.current = next
     setErrors(next)
   }
 

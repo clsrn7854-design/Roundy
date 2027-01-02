@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef } from 'react'
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { detailLink } from '../lib/courseDetail.js'
 import { accessText, courseName, kmText, paceText, timeText, unverifiedText } from '../lib/courseText.js'
@@ -51,8 +51,10 @@ export function CourseCards({
     centerSelected()
   }, [selected])
 
+  // 카드가 나오자마자 누른 것을 돌아온 것으로 보지 않게, 처음 그릴 때 이미 있던 것만 본다.
+  const [before] = useState(() => opened)
   const returnToOpened = useEffectEvent(() => {
-    if (opened?.id !== id) return
+    if (opened?.id !== id || opened !== before) return
     const { index } = opened
     opened = null
     list.current.children[index].querySelector('a').focus()

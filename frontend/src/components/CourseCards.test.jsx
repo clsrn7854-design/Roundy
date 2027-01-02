@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { MemoryRouter } from 'react-router'
 import { expect, test, vi } from 'vitest'
 import { COURSES, REGION } from '../test/helpers.jsx'
@@ -108,6 +108,18 @@ function layOut(left) {
   })
   return list
 }
+
+test('카드가 나오자마자 자세히 보기를 눌러도 돌아온 것으로 보지 않는다', () => {
+  const onSelect = vi.fn()
+  function PressedAtOnce() {
+    useLayoutEffect(() => {
+      screen.getByRole('link', { name: '한강 왕복 · 서쪽 자세히 보기' }).click()
+    }, [])
+    return <Host id={2} onSelect={onSelect} />
+  }
+  render(<PressedAtOnce />)
+  expect(onSelect).not.toHaveBeenCalled()
+})
 
 test('넘기기가 멈추면 가운데에 온 카드 하나만 고른다', () => {
   vi.useFakeTimers()

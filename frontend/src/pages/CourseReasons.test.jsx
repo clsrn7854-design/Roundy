@@ -85,8 +85,9 @@ test('답을 기다리는 동안 고른 카드가 그대로다', async () => {
 test('글이 바뀌어도 사용자가 옮긴 지도를 다시 맞추지 않는다', async () => {
   const { promise, resolve } = deferred()
   const { kakao } = await find(() => promise)
+  // 지도는 결과가 화면에 나온 다음에 맞춰진다.
+  await waitFor(() => expect(kakao.map.bounds).toBeDefined())
   const { bounds } = kakao.map
-  expect(bounds).toBeDefined()
   await act(async () => resolve(REASONS))
   await screen.findByText(BY_AI)
   expect(kakao.map.bounds).toBe(bounds)
@@ -116,6 +117,20 @@ test('답이 오기 전에 화면을 떠나면 버리고, 돌아오면 다시 �
   await screen.findByText(BY_AI)
   expect(screen.queryByText('늦은 글')).toBeNull()
   expect(asked(calls)).toHaveLength(2)
+})
+
+test('상세로 넘어가는 순간에 온 답도 버린다', async () => {
+  const { promise, resolve } = deferred()
+  const { router } = await find(() => promise)
+  const link = screen.getByRole('link', { name: '한강 왕복 · 서쪽 자세히 보기' })
+  // 주소는 바뀌었지만 상세를 아직 그리지 않았을 때 답이 온다.
+  await act(async () => {
+    link.click()
+    resolve(REASONS)
+    await new Promise((done) => setTimeout(done))
+  })
+  await screen.findByRole('heading', { level: 1, name: '한강 왕복 · 서쪽' })
+  expect(router.state.location.pathname).toBe(`/courses/${RIVER.id}`)
 })
 
 test('새로고침하면 바뀐 글을 그대로 보여주고 부르지 않는다', async () => {

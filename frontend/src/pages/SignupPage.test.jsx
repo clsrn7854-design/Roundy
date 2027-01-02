@@ -58,7 +58,7 @@ test('이미 가입한 이메일이면 이메일 칸 아래에 로그인 링크�
   const router = renderApp({ pathname: '/signup', state: { from: '/mypage' } })
   await fillAndSend()
   await screen.findByText(/이미 가입한 이메일이에요\./)
-  expect(document.activeElement).toBe(email())
+  await waitFor(() => expect(document.activeElement).toBe(email()))
   await userEvent.click(screen.getByRole('link', { name: '로그인하기' }))
   expect(path(router)).toBe('/login')
   expect(router.state.location.state).toEqual({ from: '/mypage' })
@@ -69,7 +69,7 @@ test('서버가 닉네임을 받지 않으면 닉네임 칸 아래에 알린다'
   renderApp('/signup')
   await fillAndSend()
   await screen.findByText('쓸 수 없는 글자가 있어요. 다른 닉네임을 써 주세요.')
-  expect(document.activeElement).toBe(nickname())
+  await waitFor(() => expect(document.activeElement).toBe(nickname()))
 })
 
 test('모르는 칸이 틀렸다고 하면 버튼 위에 알린다', async () => {

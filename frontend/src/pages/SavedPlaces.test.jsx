@@ -110,7 +110,7 @@ test('이름이 없거나 주소를 고르지 않으면 보내지 않고 이유�
   await press('장소 저장')
   screen.getByText('이름은 1자 이상 20자 이하로 써 주세요.')
   screen.getByText('주소를 찾아서 골라 주세요.')
-  expect(document.activeElement).toBe(label())
+  await waitFor(() => expect(document.activeElement).toBe(label()))
 
   await userEvent.type(label(), '카페')
   await press('장소 저장')

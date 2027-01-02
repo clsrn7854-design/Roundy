@@ -78,7 +78,7 @@ test('서버가 이메일 모양이 틀렸다고 하면 이메일 칸 아래에 
   renderApp('/login')
   await fillAndSend()
   await screen.findByText('이메일 모양을 확인해 주세요. 예: runner@example.com')
-  expect(document.activeElement).toBe(email())
+  await waitFor(() => expect(document.activeElement).toBe(email()))
 })
 
 test.each([

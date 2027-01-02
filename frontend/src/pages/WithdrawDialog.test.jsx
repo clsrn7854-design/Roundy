@@ -78,7 +78,7 @@ test('비밀번호가 틀리면 창을 연 채로 이유를 보여주고 로그�
   await userEvent.type(password(), 'wrong-password')
   await userEvent.click(button('탈퇴하기'))
   await within(dialog()).findByText(message)
-  expect(document.activeElement).toBe(password())
+  await waitFor(() => expect(document.activeElement).toBe(password()))
   expect(getSession().token).toBe('token-a')
 })
 

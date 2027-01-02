@@ -28,6 +28,8 @@ async function open(first) {
   )
   const { rerender } = render(element(first))
   await waitFor(() => expect(kakao.marker).not.toBeNull())
+  // 코스는 핀이 생긴 다음에 그리고, 마지막에 맞춘다.
+  if (first?.courses) await waitFor(() => expect(kakao.map.bounds).toBeDefined())
   return { ...props, kakao, change: (part) => rerender(element(part)) }
 }
 

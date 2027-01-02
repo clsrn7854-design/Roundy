@@ -33,8 +33,8 @@ function Host(props) {
 async function open(props) {
   const kakao = fakeKakao()
   render(<Host {...props} />)
-  await waitFor(() => expect(kakao.map).not.toBeNull())
-  await act(async () => {})
+  // 지도를 만든 다음에 코스를 그리고, 마지막에 맞춘다.
+  await waitFor(() => expect(kakao.map?.bounds).toBeTruthy())
   return kakao
 }
 
@@ -91,7 +91,7 @@ test('지도를 불러오지 못하면 다시 불러올 수 있다', async () =>
   const kakao = fakeKakao()
   await act(async () => retry.click())
   await waitFor(() => expect(kakao.map).not.toBeNull())
-  expect(screen.queryByText('지도를 불러오지 못했어요')).toBeNull()
+  await waitFor(() => expect(screen.queryByText('지도를 불러오지 못했어요')).toBeNull())
 })
 
 test('화면을 떠나는 순간의 크기 변경은 무시한다', async () => {

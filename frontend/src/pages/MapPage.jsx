@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { use, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { Link, UNSAFE_DataRouterContext, useLocation, useNavigate } from 'react-router'
 import { CourseCards } from '../components/CourseCards.jsx'
 import { NoCourses, SearchFailed, Searching } from '../components/CoursePanel.jsx'
 import { CoursePicker } from '../components/CoursePicker.jsx'
@@ -32,6 +32,7 @@ export function MapPage() {
   const session = useSession()
   const { pathname, search, state, key } = useLocation()
   const navigate = useNavigate()
+  const { router } = use(UNSAFE_DataRouterContext)
   const wide = useWide()
   const title = useRef(null)
   // 위쪽 출발지 칸. 코스를 볼 때는 그 자리의 "조건 바꾸기"다.
@@ -204,13 +205,18 @@ export function MapPage() {
   )
   // 기다리는 동안 다른 카드를 골랐을 수 있어서, 답이 온 때의 기록에 더한다.
   // 코스 목록(data)을 새로 만들면 지도가 다시 맞춰지므로 글은 따로 둔다.
-  const keepReasons = useEffectEvent((reasons) => keepCourses({ ...entry, reasons }))
+  // 주소가 먼저 바뀌고 화면은 나중에 바뀐다. 그 사이에 온 답이 사용자를 되돌리지 않게,
+  // 화면이 아니라 라우터의 지금 기록을 본다.
+  const keepReasons = useEffectEvent((id, reasons) => {
+    const now = readCourses(router.state.location.state)
+    if (now?.id === id) keepCourses({ ...now, reasons })
+  })
 
   const unexplainedId = view === 'list' && !entry.reasons ? entry.id : null
   useEffect(() => {
     if (unexplainedId === null) return
     let left = false
-    askReasons().then((reasons) => !left && keepReasons(reasons))
+    askReasons().then((reasons) => !left && keepReasons(unexplainedId, reasons))
     return () => {
       left = true
     }

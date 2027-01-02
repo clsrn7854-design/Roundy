@@ -195,7 +195,7 @@ describe('일부가 실패했을 때', () => {
 
     await userEvent.click(screen.getByRole('button', { name: '다시 불러오기' }))
     await waitFor(() => expect(kakao.marker?.position).toEqual(LAKE))
-    expect(screen.queryByText('지도를 불러오지 못했어요')).toBeNull()
+    await waitFor(() => expect(screen.queryByText('지도를 불러오지 못했어요')).toBeNull())
     expect(document.activeElement).not.toBe(document.body)
   })
 

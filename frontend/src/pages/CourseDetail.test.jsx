@@ -68,7 +68,7 @@ describe('추천 결과에서 열기', () => {
     await userEvent.click(await more())
     await title('한강 왕복 · 서쪽')
     expect(router.state.location.pathname).toBe('/courses/river')
-    screen.getByText('2위 · 69.0점')
+    await screen.findByText('2위 · 69.0점')
 
     await userEvent.click(screen.getByRole('button', { name: '추천 코스로' }))
     const link = await more()
@@ -214,7 +214,8 @@ describe('이동과 실패', () => {
     screen.getByText('문제가 생겼어요.')
     fakeApi({ 'GET /courses/lake': { body: DETAILS[0] } })
     await userEvent.click(retry)
-    expect(document.activeElement).toBe(await title('석촌호수 3바퀴'))
+    const heading = await title('석촌호수 3바퀴')
+    await waitFor(() => expect(document.activeElement).toBe(heading))
   })
 
   test('다른 코스로 옮기면 앞 코스가 남지 않는다', async () => {

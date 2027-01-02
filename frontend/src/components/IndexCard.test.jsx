@@ -175,8 +175,11 @@ describe('부르는 때', () => {
 
     test('10분이 지났으면 다시 부른다', async () => {
       const calls = await openAndWait(11, CONDITIONS)
-      await comeBack()
-      expect(calls).toHaveLength(2)
+      // 점수가 나온 다음에야 돌아온 것을 알아챈다.
+      await waitFor(async () => {
+        await comeBack()
+        expect(calls).toHaveLength(2)
+      })
     })
 
     test('10분이 안 지났으면 부르지 않는다', async () => {
